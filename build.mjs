@@ -10,6 +10,7 @@ const edition=JSON.parse(readFileSync(file,'utf8'));
 const {id,brand,title,shortName,starterCards}=edition;
 if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)
  ||![brand,title,shortName].every(s=>typeof s==='string'&&s.trim())
+ ||(edition.licensedOpenSky!==undefined&&typeof edition.licensedOpenSky!=='boolean')
  ||!Array.isArray(starterCards)||!starterCards.every(s=>typeof s==='string'))
  throw new Error('Check edition ID, names and starter cards.');
 if(custom&&id==='plane-spotter')throw new Error('Give this edition a unique ID.');
@@ -19,7 +20,9 @@ for(const card of starterDeck(starterCards)){
   throw new Error('Choose a card with a matching photo tour instead of '+card.key);
 }
 const out=custom?'builds/'+id:'dist';
-await build({entryPoints:['main.tsx'],outfile:out+'/app.js',alias:{'@edition':file},bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
+await build({entryPoints:['main.tsx'],outfile:out+'/app.js',alias:{'@edition':file},
+ define:{__LICENSED_OPENSKY__:String(edition.licensedOpenSky===true)},
+ bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
 cpSync('static',out,{recursive:true});
 if(custom)for(const asset of ['captain.webp','icon-192.png','icon-512.png']){
  const path=resolve(dirname(file),asset);

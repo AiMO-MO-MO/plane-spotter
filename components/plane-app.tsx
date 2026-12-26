@@ -34,6 +34,7 @@ import {collectPlanes,findCollected,withStarters,favoriteKeys,type CollectedPlan
 import {starterDeck} from '../lib/sample-hangar';
 import edition from '@edition';
 const starters=starterDeck(edition.starterCards);
+declare const __LICENSED_OPENSKY__:boolean;
 type Screen="home"|"identify"|"today"|"card"|"logbook"|"hunt";
 type PhotoResult={type:string;quality:number};
 type ShutterEvidence={
@@ -430,11 +431,11 @@ export default function PlaneApp(){
   setOlderFlight(null);
   const request=++replayRequest.current;
   const at=back==='today'?selected.positionAt:Date.parse(capture)/1000;
-  const lookup=!!selected.hex&&!selected.timeUnknown&&Number.isFinite(at)&&!fixes.length;
+  const lookup=(__LICENSED_OPENSKY__||back==='today')&&!!selected.hex&&!selected.timeUnknown&&Number.isFinite(at)&&!fixes.length;
   if(lookup){setBusy(true);setStatus("Finding your flight…");}
   try{
    const path=await flightForCard(selected,at??NaN,fixes,{
-    track:recordedTrack,
+    track:__LICENSED_OPENSKY__?recordedTrack:async()=>[],
     target:back==='today'?async hex=>{
      if(request!==replayRequest.current||document.hidden)return null;
      if(!radarFeed.wait())return (await within(radarFeed.target(hex),1800,null))?.contact??null;

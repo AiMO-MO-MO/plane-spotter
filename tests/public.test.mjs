@@ -37,8 +37,9 @@ test('every aircraft picture has a full size file, thumbnail and credit',()=>{
 });
 
 test('a static subdirectory can serve the site without a first-party API',()=>{
- const files=buildSync({entryPoints:['main.tsx'],bundle:true,write:false,platform:'browser',format:'esm',jsx:'automatic',minify:true}).outputFiles;
+ const files=buildSync({entryPoints:['main.tsx'],define:{__LICENSED_OPENSKY__:'false'},bundle:true,write:false,platform:'browser',format:'esm',jsx:'automatic',minify:true}).outputFiles;
  const bundle=files[0].text;
+ assert.doesNotMatch(bundle,/opensky-network\.org\/api/);
  assert.doesNotMatch(bundle,/["']\/(?:api|cards|explore|photo-tools|fonts)\b/);
  assert.doesNotMatch(bundle,/\.chatgpt\.site|\/signin-with-chatgpt|x-family-pass/i);
  assert.match(bundle,/indexedDB\.open/);

@@ -19,7 +19,9 @@ Use Safari or Chrome over HTTPS. Allow camera, location and motion access for th
 
 ## Network and credits
 
-Photos are processed locally. The browser contacts GitHub Pages for the site, AvioADSB for a rounded search area or aircraft identifier, ADSBDB for aircraft and route information and OpenSky for available tracks. There is no shared historical flight database. Requests may fail when a provider blocks browser access.
+Photos are processed locally. The browser contacts GitHub Pages for the site, [AvioADSB](https://avioadsb.org/) for a rounded search area or aircraft identifier and ADSBDB for aircraft and route information. Radar reports are filtered, grouped and converted for display under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Review [AvioADSB terms](https://avioadsb.org/terms) before commercial use.
+
+The public demo replays observed points from the device or offers practice flights. There is no shared historical flight database. The optional OpenSky history lookup is excluded from the default bundle. Only set `licensedOpenSky` to true in an edition with a [written agreement for operational use](https://opensky-network.org/about/terms-of-use). Requests may fail when a provider blocks browser access.
 
 The app uses CesiumJS for flight views with Esri imagery, OpenStreetMap and Re:Earth terrain. Maps request visible areas. Browser libraries and model files come from jsDelivr, esm.sh and Hugging Face. Online services receive normal network information such as the IP address.
 

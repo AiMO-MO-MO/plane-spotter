@@ -383,6 +383,11 @@ body:has(.camera-surface){overflow:hidden;overscroll-behavior:none}
 .hangar .mini-count{margin-top:auto;font-size:14px}
 .hangar .collection-next{font:600 22px Fredoka,system-ui;min-height:58px;display:flex;justify-content:center;width:100%;margin:22px auto}
 .hangar h2{text-align:center;font-size:25px}
+.hangar .starter-heading{grid-column:1/-1;display:flex;align-items:center;gap:12px;color:#39638b;font:500 20px Fredoka,system-ui;margin:8px 0 -5px}
+.starter-heading:before,.starter-heading:after{content:"";height:2px;flex:1;background:#bfd8ed}
+.sky-card .photo-tour{display:block}
+.sky-card .part-detail p{margin:0;min-width:0;font-size:17px}
+.sky-card .photo-tour .parts-tabs button{font-size:clamp(13px,3.8vw,16px);overflow-wrap:anywhere}
 .flight-window{position:relative;isolation:isolate;border-radius:20px;overflow:hidden;background:#aad9fa}
 .flight-window .globe{height:clamp(272px,48svh,570px);border:0}
 .flight-window .route-sketch,.pilot-panel,.windscreen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {collectPlanes,findCollected,withDevilDog,sightingCrop} from '../lib/collection.ts';
+import {collectPlanes,findCollected,withStarters,favoriteKeys,sightingCrop} from '../lib/collection.ts';
+import {starterDeck} from '../catalog.mjs';
+const withDevilDog=cards=>withStarters(cards,starterDeck(['N9643C']));
 import {skyObject} from '../lib/distant.ts';
 
 test('a tiny saved dot stays centered and visible on portrait and landscape cards',()=>{
@@ -100,4 +102,18 @@ test('Devil Dog is in the hangar without creating a sighting and yields to an id
  const other=collectPlanes([row('other',{type:'B25',name:'Mitchell'})]);
  assert.equal(withDevilDog(other).length,2);
  assert.equal(other.length,1);
+});
+
+test('two registered planes replace one model starter without sharing photos or a heart',()=>{
+ const deck=starterDeck(['C172','B738','N9643C']);
+ const real=collectPlanes(['N123AB','N456CD'].map((registration,i)=>({
+  ...row(String(i),{registration,type:'C172',name:'Skyhawk'},'2026-11-15T12:0'+i+':00Z'),photo:'photo'+i
+ })));
+ const shelf=withStarters(real,deck);
+ assert.deepEqual(shelf.map(c=>c.key),['reg:N456CD','reg:N123AB','starter:B738','starter:N9643C']);
+ assert.deepEqual(shelf.map(c=>c.photo),['photo1','photo0',null,null]);
+ assert.deepEqual(shelf.filter(c=>favoriteKeys(shelf,c).includes('type:C172')),[real[1]]);
+ assert.equal(findCollected(shelf,{type:'C172'}),undefined);
+ assert.deepEqual(withStarters(shelf,deck),shelf);
+ assert.equal(withStarters(collectPlanes([row('type',{type:'B738',name:'737'})]),deck).length,3);
 });

@@ -1,4 +1,5 @@
 "use client";
+import edition from '@edition';
 import {useEffect,useRef,useState,useMemo} from 'react';
 import {centered,flyBeside,steer,type Stick,type Drift} from '../lib/steering';
 import {ArrowLeft,Camera,Home,Info,Pause,Play,RotateCcw,Shuffle,X} from 'lucide-react';
@@ -67,7 +68,7 @@ function Practice(props:FlightProps){
   <header>
    <button className="flight-back" aria-label="Back to card" onClick={onBack}><ArrowLeft size={25}/></button>
    <div><small>Practice flight</small><h1>Where to?</h1></div>
-   <button className="flight-home" aria-label="Little Pilot home" onClick={onHome}>
+   <button className="flight-home" aria-label={edition.title+" home"} onClick={onHome}>
     <img src="./captain.webp" alt="" width="64" height="44"/>
    </button>
   </header>
@@ -213,7 +214,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
     {[['map','Map'],['follow','Follow'],['cockpit','Pilot']].map(([id,label])=>
      <button key={id} aria-label={id==='cockpit'?'Pilot view':label} aria-pressed={mode===id} onClick={()=>choose(id)}>{label}</button>)}
    </div>
-   <button className="flight-home" aria-label="Little Pilot home" onClick={onHome}>
+   <button className="flight-home" aria-label={edition.title+" home"} onClick={onHome}>
     <img src="./captain.webp" alt="" width="64" height="44"/>
    </button>
   </header>

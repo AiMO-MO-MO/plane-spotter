@@ -1,4 +1,5 @@
 'use client';
+import edition from '@edition';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,BookOpen,Home,MapPin} from 'lucide-react';
 import {sampleCards,museumCards,allCards} from '../lib/sample-hangar';
@@ -41,7 +42,7 @@ export default function SampleHangar(){
     <button aria-label={back?'Back to guide':'Home'} onClick={()=>back?go(back):window.location.assign('./')}>
      {back?<ArrowLeft/>:<Home/>}</button>
     <h1>{card?'Plane card':label}</h1>
-    <button className="guide-home" aria-label="Little Pilot home" onClick={()=>window.location.assign('./')}><img src="./captain.webp" alt="" width="74" height="50"/></button>
+    <button className="guide-home" aria-label={edition.title+" home"} onClick={()=>window.location.assign('./')}><img src="./captain.webp" alt="" width="74" height="50"/></button>
    </header>}
    {!card&&!section&&!group&&<div className="guide-switch" role="group" aria-label="Plane guides">
     <button aria-pressed={!texas} onClick={()=>go('cards')}><BookOpen/>All planes</button>

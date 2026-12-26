@@ -1,8 +1,38 @@
 import {build} from 'esbuild';
-import {cpSync,copyFileSync,writeFileSync} from 'node:fs';
-const result=await build({entryPoints:['main.tsx'],outfile:'dist/app.js',bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,metafile:true,legalComments:'eof'});
-cpSync('static','dist',{recursive:true});
-for(const file of ['styles.css','index.html'])copyFileSync(file,'dist/'+file);
-writeFileSync('dist/.nojekyll','');
-console.log('Built',Object.keys(result.metafile.inputs).length,'modules.');
+import {cpSync,copyFileSync,existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {createHash} from 'node:crypto';
+import {starterDeck,fieldGuide,photoTour} from './catalog.mjs';
+
+const custom=process.argv[2];
+const file=resolve(custom||'edition.json');
+const edition=JSON.parse(readFileSync(file,'utf8'));
+const {id,brand,title,shortName,starterCards}=edition;
+if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)
+ ||![brand,title,shortName].every(s=>typeof s==='string'&&s.trim())
+ ||!Array.isArray(starterCards)||!starterCards.every(s=>typeof s==='string'))
+ throw new Error('Check edition ID, names and starter cards.');
+if(custom&&id==='plane-spotter')throw new Error('Give this edition a unique ID.');
+for(const card of starterDeck(starterCards)){
+ const guide=fieldGuide(card.aircraft);
+ if(guide.example||!photoTour(guide.image?.image)||!existsSync('static/'+guide.image.image))
+  throw new Error('Choose a card with a matching photo tour instead of '+card.key);
+}
+const out=custom?'builds/'+id:'dist';
+await build({entryPoints:['main.tsx'],outfile:out+'/app.js',alias:{'@edition':file},bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
+cpSync('static',out,{recursive:true});
+if(custom)for(const asset of ['captain.webp','icon-192.png','icon-512.png']){
+ const path=resolve(dirname(file),asset);
+ if(existsSync(path))copyFileSync(path,out+'/'+asset);
+}
+copyFileSync('styles.css',out+'/styles.css');
+const name=brand+' '+title;
+const manifest=JSON.parse(readFileSync('static/manifest.webmanifest','utf8'));
+writeFileSync(out+'/manifest.webmanifest',JSON.stringify({...manifest,name,short_name:shortName},null,2)+'\n');
+const html=readFileSync('index.html','utf8')
+ .replace(/<title>.*<\/title>/,()=>'<title>'+name.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</title>')
+ .replace(/\.\/(app\.js|styles\.css)/g,(url,asset)=>url+'?v='+createHash('sha256').update(readFileSync(out+'/'+asset)).digest('hex').slice(0,12));
+writeFileSync(out+'/index.html',html);
+writeFileSync(out+'/.nojekyll','');
+console.log('Built',out,'with',starterCards.length,'starter cards.');
 

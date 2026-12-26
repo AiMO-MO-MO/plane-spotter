@@ -1,0 +1,11 @@
+{
+  "id": "plane-spotter",
+  "brand": "Little Pilot’s",
+  "title": "Plane Spotter",
+  "shortName": "Plane Spotter",
+  "starterCards": [
+    "N9643C", "A388", "H47", "C172",
+    "SR71", "B738", "R44", "P51",
+    "C130", "C25B", "SR22", "N529B"
+  ]
+}

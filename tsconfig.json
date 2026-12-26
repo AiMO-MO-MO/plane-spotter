@@ -9,6 +9,7 @@
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "paths": {"@edition": ["./edition.json"]},
     "strict": true,
     "jsx": "react-jsx",
     "allowJs": true,

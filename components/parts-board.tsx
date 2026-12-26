@@ -7,7 +7,7 @@ import {type PhotoTour} from '../lib/photo-tour';
 import SpecialModel,{modelLessons} from './special-model';
 import {AircraftExplorer} from './jet-explorer';
 
-function PhotoExplorer({photo,name}:{photo:PhotoTour;name:string}){
+export function PhotoExplorer({photo,name}:{photo:PhotoTour;name:string}){
  const [choice,pick]=useState(0);
  const point=photo.spots[choice];
  return <section className="photo-tour">

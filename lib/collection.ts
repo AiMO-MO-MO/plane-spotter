@@ -54,11 +54,23 @@ export function sightingCrop(width:number,height:number,viewWidth:number,viewHei
  return {x,y,w,h};
 }
 
-// The pilot’s starter card is display-only. An identified sighting takes its place.
-export function withDevilDog(cards:CollectedPlane[]):CollectedPlane[]{
- const aircraft:Aircraft={name:'North American B-25 Mitchell',nickname:'Devil Dog',type:'B25',registration:devilDogRegistration};
- const aliases=aircraftAliases(aircraft);
- if(cards.some(c=>c.aliases.some(alias=>aliases.includes(alias))))return cards;
- return [{key:'starter:devil-dog',title:'Devil Dog',identity:'aircraft',aircraft,aliases,
-  history:[],count:0,photo:null,firstSeen:'',lastSeen:''},...cards];
+// A model starter yields to the first real card of that type. Named aircraft
+// require an exact match. Never give separate airframes a shared type alias.
+export function withStarters(cards:CollectedPlane[],starters:CollectedPlane[]):CollectedPlane[]{
+ const seen=new Set(cards.flatMap(c=>c.aliases));
+ const models=new Set(cards.map(c=>c.aircraft.type?.toUpperCase()));
+ const remaining=starters.filter(c=>c.identity==='aircraft'
+  ?!c.aliases.some(key=>seen.has(key)):!models.has(c.aircraft.type?.toUpperCase()));
+ return remaining.length?[...cards,...remaining]:cards;
+}
+
+// Carry a model heart onto the first matching photo without changing its identity.
+export function favoriteKeys(cards:CollectedPlane[],card:CollectedPlane){
+ const keys=card.aliases.length?card.aliases:[card.key];
+ if(card.identity!=='aircraft'||!card.aircraft.type||!card.count)return keys;
+ const model='type:'+card.aircraft.type.toUpperCase();
+ if(cards.some(c=>c.key===model))return keys;
+ const first=cards.filter(c=>c.count&&c.aircraft.type===card.aircraft.type)
+  .sort((a,b)=>Date.parse(a.firstSeen)-Date.parse(b.firstSeen))[0];
+ return first===card?[...keys,model]:keys;
 }

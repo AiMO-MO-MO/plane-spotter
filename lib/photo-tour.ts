@@ -176,7 +176,7 @@ const tours=new Map<string,[Point,Point,Point]>([
 ]);
 
 export function photoTour(src?:string){
- const key=src?.match(/^\/cards\/fleet\/([a-z0-9]+)\.webp$/)?.[1];
+ const key=src?.match(/^\.?\/cards\/fleet\/([a-z0-9]+)\.webp$/)?.[1];
  if(!src||!key)return;
  const points=tours.get(key);
  if(!points)return;

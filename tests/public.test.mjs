@@ -2,6 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {buildSync} from 'esbuild';
+import {allCards,starterDeck,fieldGuide,photoTour,planeDiscovery} from '../catalog.mjs';
+
+test('every guide card has a working local close-up with three labeled parts',()=>{
+ for(const card of allCards){
+  const {image,example}=fieldGuide(card.aircraft);
+  assert.ok(!example&&image&&existsSync('static/'+image.image),card.key);
+  const tour=photoTour(image.image);
+  assert.equal(tour?.spots.length,3,card.key);
+  assert.ok(tour.spots.every(p=>p.label&&p.words&&p.x>0&&p.y>0&&p.x<100&&p.y<100),card.key);
+ }
+ assert.equal(photoTour('https://example.org/cards/fleet/b25.webp'),undefined);
+});
+
+test('the public deck shows five kinds with no invented sightings',()=>{
+ const deck=starterDeck(JSON.parse(readFileSync('edition.json','utf8')).starterCards);
+ assert.equal(deck.length,12);
+ assert.equal(new Set(deck.map(c=>planeDiscovery(c.aircraft).icon)).size,5);
+ for(const card of deck)assert.deepEqual([card.count,card.photo,card.firstSeen,card.lastSeen,card.history],[0,null,'','',[]]);
+ assert.throws(()=>starterDeck(['B738','B738']),/Duplicate/);
+ assert.throws(()=>starterDeck(['UNKNOWN_CARD']),/Unknown/);
+});
 
 test('every aircraft picture has a full size file, thumbnail and credit',()=>{
  const catalog=readFileSync('lib/aircraft-reference.ts','utf8');

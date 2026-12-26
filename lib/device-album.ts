@@ -1,10 +1,11 @@
+import edition from '@edition';
 import {collectPlanes,type Sighting} from './collection';
 
 // One album in this browser's storage. Wait for commit (including quota checks)
 // before showing Saved. Never fall through to a network save on error.
 async function open(){
  return new Promise<IDBDatabase>((resolve,reject)=>{
-  const request=indexedDB.open('plane-spotter-device-album',1);
+  const request=indexedDB.open(edition.id+'-device-album',1);
   request.onupgradeneeded=()=>{request.result.createObjectStore('cards',{keyPath:'id'});};
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error);
@@ -32,7 +33,7 @@ async function cards(change?:Sighting|string){
  }finally{db.close();}
 }
 export async function deviceSightings(row?:Sighting){
- return {id:row?.id,collection:collectPlanes(await cards(row)),favorites:'plane-spotter-device-hearts'};
+ return {id:row?.id,collection:collectPlanes(await cards(row)),favorites:edition.id+'-device-hearts'};
 }
 async function verifier(pin:string,salt:string){
  const encode=new TextEncoder();
@@ -42,7 +43,7 @@ async function verifier(pin:string,salt:string){
 }
 
 export async function deviceParent(options?:{action:'setup'|'remove';id?:string;pin:string}){
- const key='plane-spotter-device-parent';
+ const key=edition.id+'-device-parent';
  const record=JSON.parse(localStorage.getItem(key)||'null');
  const reply=(status:number,value:object={})=>Response.json(value,{status});
  if(!options)return reply(200,{ready:!!record});

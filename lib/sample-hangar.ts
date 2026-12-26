@@ -2,7 +2,7 @@ import {guide} from './texas-guide';
 import {heritage} from './heritage.mjs';
 import {spotlights} from './spotlights.mjs';
 import {cardProfile} from './field-guide';
-import type {CollectedPlane} from './collection';
+import {aircraftAliases,type CollectedPlane} from './collection';
 
 // Guide cards never enter the family's sightings or contribute a photo count.
 function make(type:string,registration?:string):CollectedPlane{
@@ -18,3 +18,13 @@ export const sampleCards=[...codes].sort((a,b)=>order(a)-order(b)).map(type=>mak
 // Keep the starter B-25 once when browsing both the aircraft guide and named Texas planes.
 const featured=new Set(sampleCards.map(card=>card.key));
 export const allCards=[...sampleCards,...museumCards.filter(card=>!featured.has(card.key))];
+
+export function starterDeck(ids:string[]):CollectedPlane[]{
+ if(new Set(ids).size!==ids.length)throw new Error('Duplicate starter card');
+ return ids.map(id=>{
+  const card=allCards.find(c=>c.key==='guide:'+id);
+  if(!card)throw new Error('Unknown starter card '+id);
+  const aliases=card.identity==='aircraft'?aircraftAliases(card.aircraft):['type:'+id];
+  return {...card,key:'starter:'+id,aliases};
+ });
+}

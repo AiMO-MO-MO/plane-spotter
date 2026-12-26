@@ -30,7 +30,10 @@ import {planeDiscovery} from "../lib/plane-discovery";
 import {flightForCard,photoTraffic,radarWindow,sightingTrack,snapshotTrack} from "../lib/sighting";
 import {currentPlace,radarLocation,recentRadarArea,forgetGuideFix,recentSpotPlace,recentGuideFix} from "../lib/current-place";
 import SkyFinder,{type SkyPhoto} from "./sky-finder";
-import {collectPlanes,findCollected,withDevilDog,type CollectedPlane,type Sighting} from "../lib/collection";
+import {collectPlanes,findCollected,withStarters,favoriteKeys,type CollectedPlane,type Sighting} from "../lib/collection";
+import {starterDeck} from '../lib/sample-hangar';
+import edition from '@edition';
+const starters=starterDeck(edition.starterCards);
 type Screen="home"|"identify"|"today"|"card"|"logbook"|"hunt";
 type PhotoResult={type:string;quality:number};
 type ShutterEvidence={
@@ -76,7 +79,7 @@ export default function PlaneApp(){
   }catch{}
  }
  function toggleHeart(card:CollectedPlane){
-  const keys=card.aliases.length?card.aliases:[card.key];
+  const keys=favoriteKeys(collection,card);
   const rest=favorites.filter(k=>!keys.includes(k));
   const next=rest.length===favorites.length?[...rest,keys[0]]:rest;
   setFavorites(next);
@@ -118,7 +121,7 @@ export default function PlaneApp(){
  const camera=useRef<HTMLInputElement>(null),upload=useRef<HTMLInputElement>(null),requestId=useRef(0),saveId=useRef(""),nearbyRequestId=useRef(0);
  const spotCamera=useSpotCamera(()=>camera.current?.click());
  const cameraScreen=screen==="identify"&&spotCamera.state!=="closed"&&spotCamera.state!=="failed";
- useEffect(()=>{try{localStorage.removeItem("plane-spotter-place");}catch{}try{sessionStorage.removeItem("plane-spotter-draft");}catch{}},[]);
+ useEffect(()=>{try{localStorage.removeItem(edition.id+"-place");}catch{}try{sessionStorage.removeItem(edition.id+"-draft");}catch{}},[]);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("plane");if(id&&/^[A-Z0-9-]{3,10}$/i.test(id))openPlane({registration:id.toUpperCase()},"home");},[]);
  useEffect(()=>{if(screen!=="today"&&screen!=="identify")return;const tick=setInterval(()=>setClock(Date.now()),screen==="today"?1000:15000);return()=>clearInterval(tick);},[screen]);
  useEffect(()=>{const hidden=()=>{if(!document.hidden)return;radarFeed.forget();forgetScans();forgetGuideFix();activeUntil.current=0;nextScan.current=0;setReports([]);setScanning(false);setObservedAt(null);setSkyRetryAt(0);setLooked(false);setPlace({...HOME});setRadarAltitude(null);if(screen==="today"){++nearbyRequestId.current;setBusy(false);setStatus("");}};document.addEventListener("visibilitychange",hidden);return()=>document.removeEventListener("visibilitychange",hidden);},[screen]);
@@ -481,12 +484,12 @@ export default function PlaneApp(){
 // Revisit older photo-only guesses without altering the saved evidence or its flight.
  const reviewed=useRef(new Map<string,string>());
  function refreshed(cards:CollectedPlane[]){
-  return withDevilDog(collectPlanes(cards.flatMap(c=>c.history).map(s=>{
+  return withStarters(collectPlanes(cards.flatMap(c=>c.history).map(s=>{
    const code=s.photo&&reviewed.current.get(s.id);
    if(!code||code===s.aircraft.type)return s;
    const aircraft=cardProfile({...s.aircraft,type:code});
    return {...s,title:aircraft.name,aircraft};
-  })));
+  })),starters);
  }
  async function reviewPhotos(cards:CollectedPlane[],id:number){
   const rows=cards.flatMap(c=>c.history).filter(s=>s.photo&&s.aircraft.suggested&&s.aircraft.timeUnknown&&!s.aircraft.hex&&!s.aircraft.registration&&!s.track.length&&Object.hasOwn(broadNames,s.aircraft.type??'')&&!reviewed.current.has(s.id));
@@ -511,7 +514,7 @@ export default function PlaneApp(){
   try{
    const d=await deviceSightings();
    if(id!==requestId.current)return;
-   loadHearts(d.favorites||'plane-spotter-hearts');discardDraft();shelfScroll.current=0;setFilter("all");setCollection(refreshed(d.collection||[]));setScreen('logbook');void reviewPhotos(d.collection||[],id);
+   loadHearts(d.favorites||edition.id+'-hearts');discardDraft();shelfScroll.current=0;setFilter("all");setCollection(refreshed(d.collection||[]));setScreen('logbook');void reviewPhotos(d.collection||[],id);
   }catch{if(id===requestId.current)setError('Couldn’t open our cards. Try again.');}
   finally{if(id===requestId.current){setBusy(false);setStatus('');}}
  }
@@ -549,7 +552,7 @@ export default function PlaneApp(){
   <img src="./captain.webp" alt="" width="62" height="42"/>
  </header>:<header className="flight-nav">
   <button onClick={()=>navigate(screen==="card"&&back!=="identify"?back:"home")}><ArrowLeft size={22}/>{screen==="card"&&back!=="identify"&&back!=="home"?"Back":"Home"}</button>
-  {screen==="logbook"?<h1>Our cards</h1>:<button className="captain-home-link" onClick={()=>navigate("home")} aria-label="Little Pilot’s Plane Spotter home"><img src="./captain.webp" alt="" width="70" height="47"/></button>}
+  {screen==="logbook"?<h1>Our cards</h1>:<button className="captain-home-link" onClick={()=>navigate("home")} aria-label={edition.title+" home"}><img src="./captain.webp" alt="" width="70" height="47"/></button>}
   {screen==="logbook"?<img src="./captain.webp" alt="" width="66" height="44"/>:<button disabled={busy&&screen==="card"} onClick={openLog}><Layers size={19}/>Our cards</button>}
  </header>)}<main>
  {!cameraScreen&&screen!=="home"&&screen!=="today"&&error&&<div className="message error" role="alert">{error}</div>}

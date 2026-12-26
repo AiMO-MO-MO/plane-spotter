@@ -1,5 +1,6 @@
 // Thresholds and true headings from https://www.airnav.com/airport/KAUS and
 // https://www.airnav.com/airport/KGTU. Used for educational scenery only.
+import edition from '@edition';
 import type {Fix,Contact} from './planes';
 export const strips=[
  {name:'Austin',number:'18R',lat:30.213616,lon:-97.679365,course:179,feet:541},
@@ -44,7 +45,7 @@ const trips:Trip[]=[
 ];
 
 // The tab remembers only the last three practice menu indexes, never a location.
-const key='plane-spotter-practice-choices';
+const key=edition.id+'-practice-choices';
 let previous:number[]=[];
 export function lastChoices():number[]{
  try{

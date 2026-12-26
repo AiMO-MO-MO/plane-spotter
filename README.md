@@ -2,7 +2,9 @@
 
 [Open the app](https://aimo-mo-mo.github.io/plane-spotter/) · [Explore planes](https://aimo-mo-mo.github.io/plane-spotter/?explore) · [Photo credits](https://aimo-mo-mo.github.io/plane-spotter/?credits)
 
-Take a photo, find a plane on radar, or flip through a field guide together. Each browser starts with a Devil Dog B-25 card. Choose **Fly!** to explore a practice route, or replay a recorded track when one is available.
+Take a photo, find a plane on radar, or flip through a field guide together. Open **Our cards** to try 12 starter aircraft. Flip the Chinook and tap its back rotor, explore the A380’s two floors or choose **Fly!** on Devil Dog. No camera or location permission is needed for those activities.
+
+Real sightings appear first. A photo replaces the corresponding model starter, while named aircraft like Devil Dog require an identity match. Two planes with different tail numbers keep separate cards. Starter cards never add sightings or photo counts.
 
 ## On a phone
 
@@ -36,4 +38,30 @@ python -m http.server 4184 --bind 127.0.0.1 --directory dist
 ```
 
 Open http://127.0.0.1:4184/ in the browser. The main branch contains the source. Publish the contents of dist at the root of the gh-pages branch, including .nojekyll.
+
+## Make another edition
+
+Keep a single source tree. Copy `edition.json` to `editions/cloud-club/edition.json` and customize it. For example
+
+```json
+{
+  "id": "cloud-club",
+  "brand": "Cloud Club",
+  "title": "Sky Watch",
+  "shortName": "Sky Watch",
+  "starterCards": ["R44", "A388", "N9643C"]
+}
+```
+
+1. Choose a unique, stable lowercase ID. It separates albums, favorites and the parent PIN in the browser. Changing the ID, browser or site origin starts a new album. Keep the public demo ID unchanged.
+2. Optionally place a 1080 × 720 `captain.webp`, `icon-192.png` and `icon-512.png` beside the new JSON. The default art fills any gaps.
+3. Run `node build.mjs editions/cloud-club/edition.json`. Only publish the contents of `builds/cloud-club/` to the new destination. The default build still goes to `dist/`. Repeat this command after shared updates.
+
+List available starter IDs and names with
+
+```sh
+node --input-type=module -e "import {allCards} from './catalog.mjs'; for(const c of allCards)console.log(c.key.slice(6),c.title)"
+```
+
+The local editions and builds folders are ignored by Git. Back up custom editions separately. Treat every published name, image and bundled setting as public. Keep personal addresses, private routes, secrets and private photos out of public builds. Different paths on the same domain share a browser origin. For private editions use separate origins and access controls.
 

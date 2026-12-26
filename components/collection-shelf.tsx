@@ -1,5 +1,6 @@
 "use client";
 import {tailLabel} from '../lib/display-words';
+import {Fragment} from 'react';
 import GuideTop from './guide-top';
 import RarityMark from './rarity-mark';
 import Airframe from './airframe';
@@ -7,7 +8,7 @@ import {guidePlane} from '../lib/texas-guide';
 import {Plane,Camera,Helicopter,Fan,PlaneTakeoff,Send,Wind,LayoutGrid,Cloud,Heart} from 'lucide-react';
 import {fieldGuide,cardProfile} from '../lib/field-guide';
 import {planeDiscovery} from '../lib/plane-discovery';
-import type {CollectedPlane} from '../lib/collection';
+import {favoriteKeys,type CollectedPlane} from '../lib/collection';
 
 const filters=[
  ['all','All',LayoutGrid],['favorites','Favorites',Heart],['jet','Jets',Plane],['prop','Props',Fan],['helicopter','Helis',Helicopter],
@@ -20,7 +21,7 @@ export default function CollectionShelf({cards,onOpen,onSpot,filter,onFilter,hid
  const hearts=new Set(favorites);
  const items=cards.map(card=>{
   const profile=cardProfile(card.aircraft);
-  const loved=(card.aliases.length?card.aliases:[card.key]).some(k=>hearts.has(k));
+  const loved=hearts.size>0&&favoriteKeys(cards,card).some(k=>hearts.has(k));
   return {card,loved,profile,d:planeDiscovery(card.aircraft),guide:fieldGuide(profile)};
  });
  const present=new Set(items.map(item=>item.d.icon));
@@ -34,7 +35,7 @@ export default function CollectionShelf({cards,onOpen,onSpot,filter,onFilter,hid
     aria-label={key==='helicopter'?'Helicopters':key==='prop'?'Prop planes':label}
     onClick={()=>onFilter?.(active===key?'all':key)}><Icon size={25}/>{label}</button>)}
   </div>}
-  {items.length?<div className="collection-grid">{visible.map(({card,loved,profile,d,guide:{image}})=>{
+  {items.length?<div className="collection-grid">{visible.map(({card,loved,profile,d,guide:{image}},i)=>{
    const model=guidePlane(profile.type);
    const title=d.nickname||profile.name||d.label;
    const Icon=d.icon==='helicopter'?Helicopter:Plane;
@@ -46,13 +47,15 @@ export default function CollectionShelf({cards,onOpen,onSpot,filter,onFilter,hid
     {photos>0&&<span className="memory-count"><Camera size={16}/>{photos} {photos===1?'photo':'photos'}</span>}
    </button>;
    if(!onFavorite)return entry;
-   return <div key={card.key} className="keepsake">{entry}
+   return <Fragment key={card.key}>
+    {card.key.startsWith('starter:')&&!visible[i-1]?.card.key.startsWith('starter:')&&<h2 className="starter-heading">Starter cards</h2>}
+    <div className="keepsake">{entry}
     <button type="button" className="heart-plane" aria-label={'Favorite '+title} aria-pressed={loved}
      onClick={()=>{
       if(loved&&active==='favorites'&&visible.length===1)onFilter?.('all');
       onFavorite(card);
      }}><Heart size={24} fill={loved?'currentColor':'none'} strokeWidth={2.5}/></button>
-   </div>;
+   </div></Fragment>;
   })}</div>:<h2>My plane photos</h2>}
   {onFavorite&&<GuideTop/>}
   {onSpot&&<button className="primary collection-next" onClick={onSpot}><Camera size={26}/>Spot a plane</button>}

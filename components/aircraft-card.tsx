@@ -17,7 +17,7 @@ import RarityMark from './rarity-mark';
 import Airframe from './airframe';
 import {photoTour} from '../lib/photo-tour';
 import {guidePlane,partLessons} from '../lib/texas-guide';
-import PartsBoard from './parts-board';
+import PartsBoard,{PhotoExplorer} from './parts-board';
 import {fieldGuide,cardProfile} from '../lib/field-guide';
 import {lessonFor} from '../lib/plane-lessons';
 import {sightingTrack} from '../lib/sighting';
@@ -127,6 +127,8 @@ export default function AircraftCard({savedId,plane:rawPlane,onRemove,busy,saved
  const moment=history[current];
  const radarPick=(moment?.aircraft??plane).radarPick;
  const personal=!!photo||!!moment;
+ const tour=example?undefined:photoTour(picture?.image);
+ const starterTour=!personal&&collected?.key.startsWith('starter:')?tour:undefined;
  const model=guidePlane(plane.type);
  const h=museumPlane(plane);
  const spotlight=spotlights.get(plane.type||'');
@@ -175,12 +177,12 @@ export default function AircraftCard({savedId,plane:rawPlane,onRemove,busy,saved
      <div>
       <span className="card-set">{back?name:radarPick?"On my radar":plane.suggested?"Looks like…":discovery.label}</span>
       {!back&&<RarityMark rating={discovery.rarity}/>}
-      <h1>{back?(radarPick?"My radar photo":photo||moment?.photo?"My photo":"My sighting"):name}</h1>
+      <h1>{back?(starterTour?"Up close":radarPick?"My radar photo":photo||moment?.photo?"My photo":"My sighting"):name}</h1>
       {!back&&plane.nickname&&<span className="card-set">{plane.name}</span>}
      </div>
-     {personal&&<button className="turn-button" onClick={flip} aria-label={back?'Flip to front':'Flip card'}><RotateCw size={23}/>{back?'Front':photo||moment?.photo?'Photo':'Flip'}</button>}
+     {(personal||starterTour)&&<button className="turn-button" onClick={flip} aria-label={back?'Flip to front':'Flip card'}><RotateCw size={23}/>{back?'Front':photo||moment?.photo?'Photo':'Flip'}</button>}
     </header>
-    {back&&personal?<>
+    {back&&starterTour?<PhotoExplorer photo={starterTour} name={name}/>:back&&personal?<>
       {history.length>1&&<div className="sighting-switch">
        <button onClick={()=>setIndex((current+history.length-1)%history.length)} aria-label="Previous sighting"><ChevronLeft/></button>
        <span aria-live="polite">{current+1} of {history.length}</span>
@@ -188,7 +190,7 @@ export default function AircraftCard({savedId,plane:rawPlane,onRemove,busy,saved
       </div>}
       <PhotoBack key={moment?.id||'draft'} sighting={moment} {...{photo,plane,capturedAt,place,busy,onPast}}/>
     </>:<>
-     {personal?<button className="card-picture" aria-label="See my sighting" onClick={flip}>{frontImage}</button>:<div className="card-picture">{frontImage}</div>}
+     {personal||starterTour?<button className="card-picture" aria-label={personal?"See my sighting":"See up close"} onClick={flip}>{frontImage}</button>:<div className="card-picture">{frontImage}</div>}
      {typePhoto&&<span className="photo-kind">Photo of this type</span>}
      {onFindSky&&<button className="card-find-sky" onClick={onFindSky} disabled={busy}><Camera size={24}/>Find in sky</button>}
      {stats.length>0&&<div className="card-power-stats">{stats.map(({icon:Icon,label,value,unit,tone})=><div className={'power-stat '+tone} key={label}><Icon size={22}/><span className="stat-words"><small>{label}</small><strong>{value?.toLocaleString()}<span> {unit}</span></strong></span></div>)}</div>}
@@ -201,7 +203,7 @@ export default function AircraftCard({savedId,plane:rawPlane,onRemove,busy,saved
      {!personal&&trip&&<div className="card-trip"><span>{trip.from}</span><ArrowRight size={19}/><span>{trip.to}</span></div>}
     </>}
     {!saved&&photo&&<button className="collect-card-button" onClick={onSave} disabled={busy}><Camera size={24}/>{radarPick?"Save radar card":"Save photo"}</button>}
-    <PartsBoard type={plane.type} name={typePhoto?plane.name:name} heli={discovery.icon==='helicopter'} model={model} photo={example?undefined:photoTour(picture?.image)}/>
+    <PartsBoard type={plane.type} name={typePhoto?plane.name:name} heli={discovery.icon==='helicopter'} model={model} photo={starterTour?undefined:tour}/>
     {!back&&<button className="fly-card-button" onClick={onFly} disabled={busy}><span className="pilot-icon"><AircraftIcon size={23}/></span>Fly!<ArrowRight size={23}/></button>}
    </div>
   </article>

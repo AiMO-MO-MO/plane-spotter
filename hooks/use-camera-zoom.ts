@@ -1,0 +1,57 @@
+'use client';
+import {useEffect,useRef,useState,type RefObject} from 'react';
+import {clampZoom} from '../lib/camera-frame';
+
+export function useCameraZoom(video:RefObject<HTMLVideoElement|null>,ready:boolean,frozen=false){
+ const [zoom,setZoom]=useState(1),[lens,setLens]=useState(1);
+ const current=useRef(1);
+ function change(amount:number){
+  if(frozen&&ready)return;
+  current.current=clampZoom(amount);setZoom(current.current);
+ }
+ useEffect(()=>{
+  if(!ready){change(1);setLens(1);return;}
+  if(frozen)return;
+  const node=video.current;
+  const surface=node?.closest<HTMLElement>('.camera-surface');
+  if(!surface)return;
+  let start=0,base=1;
+  const gap=(t:TouchList)=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  const pinch=(e:TouchEvent)=>{
+   if(e.touches.length!==2){start=0;return;}
+   if(e.cancelable)e.preventDefault();
+   const distance=gap(e.touches);
+   if(!start){start=distance;base=current.current;return;}
+   change(base*Math.pow(distance/start,.72));
+  };
+  const prevent=(e:Event)=>{if(e.cancelable)e.preventDefault();};
+  const touch=['touchstart','touchmove','touchend','touchcancel'] as const;
+  const gestures=['gesturestart','gesturechange'];
+  for(const event of touch)surface.addEventListener(event,pinch,{passive:false});
+  for(const event of gestures)surface.addEventListener(event,prevent,{passive:false});
+  return ()=>{
+   for(const event of touch)surface.removeEventListener(event,pinch);
+   for(const event of gestures)surface.removeEventListener(event,prevent);
+  };
+ },[ready,video,frozen]);
+
+ // Pinching responds instantly. Let a supported camera take over after the gesture settles.
+ useEffect(()=>{
+  if(!ready||frozen)return;
+  const track=(video.current?.srcObject as MediaStream|null)?.getVideoTracks()[0];
+  const range=(track?.getCapabilities?.() as {zoom?:{min:number;max:number;step?:number}}|undefined)?.zoom;
+  if(!track||!range||range.min>1||range.max<=1)return;
+  const step=range.step||.01;
+  const value=Math.max(1,Math.min(range.max,range.min+Math.round((zoom-range.min)/step)*step));
+  const timer=setTimeout(async()=>{
+   try{
+    await track.applyConstraints({advanced:[{zoom:value} as MediaTrackConstraintSet]});
+    if((video.current?.srcObject as MediaStream|null)?.getVideoTracks()[0]!==track)return;
+    const actual=(track.getSettings() as {zoom?:number}).zoom;
+    if(actual&&actual>=1)setLens(actual);
+   }catch{/* Continue with the centered crop when a camera declines hardware zoom. */}
+  },140);
+  return()=>clearTimeout(timer);
+ },[zoom,ready,video,frozen]);
+ return {zoom,lens,digital:Math.max(1,zoom/lens),change};
+}

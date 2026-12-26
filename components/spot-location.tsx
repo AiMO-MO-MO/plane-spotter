@@ -1,0 +1,1 @@
+export type SpotPlace={lat:number;lon:number;label:string};

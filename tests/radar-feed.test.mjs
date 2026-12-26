@@ -1,0 +1,76 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRadarFeed} from '../lib/radar-feed.mjs';
+const area={lat:36.1337,lon:-86.6824};
+const plane={hex:'a34567',lat:36.14,lon:-86.68,alt_baro:5300,seen_pos:.3,t:'C172'};
+test('one rounded area request serves radar and a quick photo, no coordinates in storage or guided requests',async()=>{
+ const calls=[],storage=new Map();
+ const timer={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)};
+ let now=Date.now();
+ const reader=createRadarFeed(async (url,opts)=>{
+  assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');
+  calls.push(url);return Response.json({now,ac:[plane]});
+ },()=>now,timer);
+ const scan=await reader.scan(area);
+ assert.equal(scan.contacts[0].type,'C172');
+ assert.equal(calls[0],'https://avioadsb.org/v1/point/36.13/-86.68/25');
+ assert.equal(reader.recent(area),scan);
+ assert.equal(await reader.scan(area),scan);
+ assert.equal(reader.recent({...area,lat:35}),null);
+ assert.equal(await reader.target(plane.hex),null);
+ assert.equal(calls.length,1);
+ now+=11000;
+ assert.equal((await reader.target(plane.hex)).contact.type,'C172');
+ assert.equal(calls[1],'https://avioadsb.org/v1/hex/a34567');
+ assert.deepEqual([...storage.values()],[String(now+11000)]);
+ reader.forget();assert.equal(reader.recent(area),null);
+});
+test('daily limit, stale response, malformed result and blocked browser all allow backup',async()=>{
+ let count=0;
+ const reader=createRadarFeed(async()=>{count++;return new Response('',{status:429,headers:{'Retry-After':'3600'}})});
+ assert.equal(await reader.scan(area),null);assert.equal(await reader.scan(area),null);
+ assert.equal(count,1);assert.ok(reader.wait()>3500);
+ for(const load of [async()=>Response.json({now:Date.now()-99000,ac:[plane]}),async()=>Response.json({}),async()=>{throw Error('Blocked')}]){
+  assert.equal(await createRadarFeed(load).scan(area),null);
+ }
+});
+
+test('radar and guide agree on one newest fix even if an old duplicate is nearer',async()=>{
+ const now=Date.now(),near={...plane,lat:36.131,lon:-86.68,seen_pos:18};
+ const latest={...plane,hex:plane.hex.toUpperCase(),lat:36.2,seen_pos:1,track:270};
+ for(const ac of [[near,latest],[latest,near]]){
+  const reader=()=>createRadarFeed(async()=>Response.json({now,ac}),()=>now);
+  const scan=await reader().scan(area);
+  assert.equal(scan.contacts.length,1);
+  assert.equal(scan.contacts[0].heading,270);
+  assert.deepEqual((await reader().target(plane.hex)).contact.lat,latest.lat);
+ }
+});
+
+test('a fresh landing beats an earlier airborne row, but a takeoff beats old ground data',async()=>{
+ const now=Date.now();
+ const target=(groundAge,airAge)=>createRadarFeed(async()=>Response.json({now,ac:[
+  {...plane,seen_pos:airAge},{hex:plane.hex,alt_baro:'ground',seen:groundAge}
+ ]}),()=>now).target(plane.hex);
+ assert.equal((await target(0,4)).contact,null);
+ assert.equal((await target(1,1)).contact,null);
+ assert.equal((await target(4,0)).contact.hex,plane.hex);
+});
+
+test('a cached radar scan ages out even during cooldown, without another direct request',async()=>{
+ let now=Date.now(),calls=0;
+ const reader=createRadarFeed(async()=>{calls++;return Response.json({now,ac:[{...plane,seen_pos:25}]})},()=>now);
+ assert.equal((await reader.scan(area)).contacts.length,1);
+ now+=6000;
+ assert.equal(await reader.scan(area),null);
+ assert.equal(calls,1);
+});
+
+test('leaving the foreground discards a pending guide response',async()=>{
+ let finish;
+ const reader=createRadarFeed(()=>new Promise(resolve=>{finish=resolve}));
+ const pending=reader.target(plane.hex);
+ reader.forget();
+ finish(Response.json({now:Date.now(),ac:[plane]}));
+ assert.equal(await pending,null);
+});

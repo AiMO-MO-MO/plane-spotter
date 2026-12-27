@@ -73,30 +73,44 @@ export function rank(bank,views,family){
   photo[code]=views.reduce((s,x)=>s+Math.max(dot(x,a),dot(x,b)),0)/views.length;
  }
  const ordered=obj=>Object.keys(obj).sort((a,b)=>obj[b]-obj[a]);
- const [near,second]=ordered(photo),[first,runner]=ordered(text).filter(k=>k!=='NONE');
+ const references=ordered(photo),descriptions=ordered(text).filter(k=>k!=='NONE');
+ const [near,second]=references,[first,runner]=descriptions;
  const scene=text.NONE,match=photo[near],gap=match-photo[second],group=family(near);
  const unknown={type:'SKY',quality:0};
  if(match>.965&&gap>.022)return {type:near,quality:.98};
  if(scene>text[first]-.45||text[first]<22||match<.615)return unknown;
  // Military rotorcraft share similar paint. A distinctive rotor layout
  // and an independently close reference are stronger than colour alone.
- if(['H47','H60','C172'].includes(first)&&text[first]-text[runner]>.34&&
+ // Similar attack and utility helicopter photos are not enough to tell
+ // them apart when their descriptions also compete. Apply the veto to
+ // both paths to a model, including the nearest-reference shortcut.
+ const rotorPair=['H60','H64'];
+ const rotorTie=rotorPair.includes(first)&&rotorPair.includes(near)&&rotorPair.includes(second)&&
+  gap<.055&&Math.abs(text.H60-text.H64)<.7;
+ if(!rotorTie&&['H47','H60','C172'].includes(first)&&text[first]-text[runner]>.34&&
     photo[first]>.83&&match-photo[first]<.039&&group===family(first))
   return {type:first,quality:.82};
- const different=ordered(text).find(k=>k!=='NONE'&&family(k)!==group);
+ const different=descriptions.find(k=>family(k)!==group);
  const textLead=text[near]-text[different];
  const distinctive=['U2','A388','SR71','SST','H47','B24','GLID','C17','C130','F16','B744'].includes(near);
  const agreed=first===near&&text[first]-text[runner]>.35&&textLead>.35;
- if((agreed&&distinctive&&match>.735&&gap>.004&&text[first]>27)||
+ if(!rotorTie&&((agreed&&distinctive&&match>.735&&gap>.004&&text[first]>27)||
     (match>.845&&gap>.037&&textLead>-.4&&family(first)===group&&text[near]>=text[first]-1.3&&
-      (first===near||first===group)&&!['S22T','C72R','A20N','A21N','B38M','B39M'].includes(near)))
+      (first===near||first===group)&&!['S22T','C72R','A20N','A21N','B38M','B39M'].includes(near))))
   return {type:near,quality:.83};
  // A close contest between variants is only evidence for the family.
  const top=family(first);
  if(family(second)===group&&text[first]-text[near]<1.5&&group==='PROP'&&match>.85)return {type:group,quality:.3};
  if(!top||top!==group&&!(family(second)===top&&gap<.028))return unknown;
- const alternate=ordered(text).find(k=>k!=='NONE'&&family(k)!==top);
- if(top==='HELI'&&(group!=='HELI'||text[first]<text[alternate]+.65))return unknown;
+ const alternate=descriptions.find(k=>family(k)!==top);
+ // The nearest photo may be a poor reference. Two close rotorcraft
+ // references and two distinct descriptions can rescue only the family.
+ if(top==='HELI'&&(group!=='HELI'||text[first]<text[alternate]+.65)){
+  const agreement=references.slice(0,3).filter(k=>family(k)===top&&photo[k]>.75&&match-photo[k]<.025);
+  if(agreement.length<2||family(runner)!==top||text[first]-scene<2||text[first]-text[alternate]<.35)return unknown;
+  return {type:top,quality:.29};
+ }
+ if(top==='MIL'&&near!==first&&family(second)!==top&&text[first]-text[alternate]<.65)return unknown;
  if(text[first]-text[alternate]<.25&&family(second)!==top)return unknown;
  // If a small crop caught a rotor tip, window or marking, let strong
  // full-frame agreement recover the category, never a specific model.

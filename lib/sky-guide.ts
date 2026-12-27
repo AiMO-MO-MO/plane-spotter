@@ -1,4 +1,5 @@
 import type {Contact} from './planes';
+import {flyAhead,shutterAltitude} from './projection.mjs';
 export type Observer={inTransit?:boolean;lat:number;lon:number;altitude:number|null;accuracy:number;timestamp:number};
 export type Vector=[number,number,number];
 export type CameraBasis={right:Vector;up:Vector;forward:Vector};
@@ -58,22 +59,28 @@ export function cameraAttitude(){
 export function positionTime(p:Contact,observedAt:number):number{return Number.isFinite(p.positionAt)?p.positionAt!:observedAt-Math.max(0,p.seen||0);}
 /** Short straight-course estimate only; never invent a long path between observations. */
 export function projectedPosition(p:Contact,at:number,now:number){
- const seconds=Math.max(0,Math.min(20,now-at));
- if(p.speed==null||p.heading==null||!Number.isFinite(p.speed)||!Number.isFinite(p.heading))return {lat:p.lat,lon:p.lon,estimated:false};
- const distance=p.speed*.514444*seconds/R,bearing=p.heading*rad,lat=p.lat*rad,lon=p.lon*rad;
- const nextLat=Math.asin(Math.sin(lat)*Math.cos(distance)+Math.cos(lat)*Math.sin(distance)*Math.cos(bearing));
- const nextLon=lon+Math.atan2(Math.sin(bearing)*Math.sin(distance)*Math.cos(lat),Math.cos(distance)-Math.sin(lat)*Math.sin(nextLat));
- return {lat:nextLat*deg,lon:signedAngle(nextLon*deg),estimated:seconds>0};
+ return flyAhead(p,Math.max(0,Math.min(20,now-at)));
 }
 export function targetLook(observer:Observer,p:Contact,observedAt:number,now:number){
- const at=positionTime(p,observedAt),age=Math.max(0,now-at),pos=age<=30&&at<=now+5?projectedPosition(p,at,now):{lat:p.lat,lon:p.lon,estimated:false},lat=observer.lat*rad,lon=observer.lon*rad;
+ const at=positionTime(p,observedAt),age=Math.max(0,now-at),fresh=age<=30&&at<=now+5;
+ const seconds=fresh?now-at:0,lat=observer.lat*rad,lon=observer.lon*rad;
+ const pos=flyAhead(p,seconds),altitude=shutterAltitude(p,seconds);
  const ecef=(la:number,lo:number,h:number):Vector=>[(R+h)*Math.cos(la*rad)*Math.cos(lo*rad),(R+h)*Math.cos(la*rad)*Math.sin(lo*rad),(R+h)*Math.sin(la*rad)];
- const eye=ecef(observer.lat,observer.lon,observer.altitude??0),plane=ecef(pos.lat,pos.lon,(p.altitude??0)*.3048),delta=plane.map((v,i)=>v-eye[i]) as Vector;
+ const eye=ecef(observer.lat,observer.lon,observer.altitude??0),plane=ecef(pos.lat,pos.lon,(altitude??0)*.3048),delta=plane.map((v,i)=>v-eye[i]) as Vector;
  const east=dot(delta,[-Math.sin(lon),Math.cos(lon),0]),north=dot(delta,[-Math.sin(lat)*Math.cos(lon),-Math.sin(lat)*Math.sin(lon),Math.cos(lat)]),up=dot(delta,[Math.cos(lat)*Math.cos(lon),Math.cos(lat)*Math.sin(lon),Math.sin(lat)]);
  const range=Math.hypot(east,north,up),direction:Vector=range?[east/range,north/range,up/range]:[0,0,1];
- return {direction,bearing:wrap(Math.atan2(east,north)*deg),elevation:p.altitude==null?null:Math.atan2(up,Math.hypot(east,north))*deg,rangeKm:range/1000,groundKm:Math.hypot(east,north)/1000,heightKm:Math.max(0,up)/1000,age,estimated:pos.estimated,fresh:age<=30&&at<=now+5,heightApproximate:observer.altitude==null};
+ return {direction,bearing:wrap(Math.atan2(east,north)*deg),elevation:altitude==null?null:Math.atan2(up,Math.hypot(east,north))*deg,rangeKm:range/1000,groundKm:Math.hypot(east,north)/1000,heightKm:Math.max(0,up)/1000,age,estimated:pos.estimated||altitude!==p.altitude,fresh,heightApproximate:observer.altitude==null};
 }
-export function aimAt(direction:Vector,basis:CameraBasis,heightKnown=true,zoom=1){
+// Match the same approximate 64° long-axis lens as the burst matcher.
+// CSS cover crops the short axis on tall phones. Keep locks inside the
+// centre half of the displayed picture where the detector searches.
+function viewOffset(horizontal:number,vertical:number,zoom:number,aspect:number){
+ const radius=Math.hypot(horizontal,vertical);
+ const scale=radius?zoom*Math.tan(Math.min(89,radius)*rad)/(radius*Math.tan(32*rad)):0;
+ const ratio=Number.isFinite(aspect)&&aspect>0?aspect:1;
+ return {x:horizontal*scale/Math.min(1,ratio),y:-vertical*scale/Math.min(1,1/ratio)};
+}
+export function aimAt(direction:Vector,basis:CameraBasis,heightKnown=true,zoom=1,aspect=1){
  // Straight after compass calibration the rear camera faces the floor.
  // Give a single lift cue until the phone is closer to upright.
  if(heightKnown&&basis.forward[2]<-.5&&direction[2]>=0){
@@ -90,18 +97,20 @@ export function aimAt(direction:Vector,basis:CameraBasis,heightKnown=true,zoom=1
   horizontal=Math.atan2(right,forward)*deg;
   vertical=0;
  }
- const turn=Math.abs(horizontal)>12/zoom,tilt=heightKnown&&Math.abs(vertical)>10/zoom;
+ const offset=viewOffset(horizontal,vertical,zoom,aspect);
+ const turn=Math.abs(horizontal)>12/zoom||Math.abs(offset.x)>.5;
+ const tilt=heightKnown&&(Math.abs(vertical)>10/zoom||Math.abs(offset.y)>.5);
  const instruction=tilt&&(!turn||Math.abs(vertical)>Math.abs(horizontal))?(vertical>0?'Tilt up':'Tilt down'):turn?(horizontal>0?'Turn right':'Turn left'):heightKnown?'Look here!':'Look this way';
- return {horizontal,vertical:heightKnown?vertical:0,instruction,aligned:heightKnown&&forward>0&&Math.abs(horizontal)<=12/zoom&&Math.abs(vertical)<=10/zoom};
+ return {horizontal,vertical:heightKnown?vertical:0,instruction,aligned:heightKnown&&forward>0&&!turn&&!tilt};
 }
 export function cardinal(bearing:number){return ['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(wrap(bearing)/45)%8];}
 
 /** Approximate search-area overlay, not a detected object or calibrated lens. */
-export function skyMarker(aim:ReturnType<typeof aimAt>,zoom=1){
- const x=aim.horizontal*zoom/30,y=-aim.vertical*zoom/38;
+export function skyMarker(aim:ReturnType<typeof aimAt>,zoom=1,aspect=1){
+ const {x,y}=viewOffset(aim.horizontal,aim.vertical,zoom,aspect);
  const inView=Math.abs(x)<=1&&Math.abs(y)<=1;
  const scale=Math.max(1,Math.abs(x),Math.abs(y));
- return {inView,left:50+36*x/scale,top:50+34*y/scale,rotation:Math.atan2(x,-y)*deg};
+ return {inView,left:50+36*x/scale,top:50+34*y/scale,rotation:Math.atan2(aim.horizontal,aim.vertical)*deg};
 }
 
 export type SkySpottingState={code:'ready'|'far'|'low'|'stale'|'lost'|'location'|'height'|'invalid';guide:boolean;title:string;message:string};

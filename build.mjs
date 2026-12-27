@@ -6,7 +6,8 @@ import {starterDeck,fieldGuide,photoTour} from './catalog.mjs';
 
 const custom=process.argv[2];
 const file=resolve(custom||'edition.json');
-const edition=JSON.parse(readFileSync(file,'utf8'));
+import {publicSettings} from './tools/releases.mjs';
+const edition=publicSettings(JSON.parse(readFileSync(file,'utf8')));
 const {id,brand,title,shortName,starterCards}=edition;
 if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)
  ||![brand,title,shortName].every(s=>typeof s==='string'&&s.trim())
@@ -21,10 +22,18 @@ for(const card of starterDeck(starterCards)){
   throw new Error('Choose a card with a matching photo tour instead of '+card.key);
 }
 const out=custom?'builds/'+id:'dist';
+// A detector update also invalidates its loader and the top-level app on every edition.
+const tag=text=>createHash('sha256').update(text).digest('hex').slice(0,12);
+const assetText=name=>readFileSync('static/'+name,'utf8').replaceAll('\r\n','\n');
+const tools=assetText('photo-tools.mjs').replace(
+ /\.\/(vision-core\.mjs|vision-index\.json)(?:\?v=[\w-]+)?/g,
+ (_,name)=>'./'+name+'?v='+tag(assetText(name))
+);
 await build({entryPoints:['main.tsx'],outfile:out+'/app.js',alias:{'@edition':file},
- define:{__LICENSED_OPENSKY__:String(edition.licensedOpenSky===true)},
+ define:{__PHOTO_TOOLS_URL__:JSON.stringify('./photo-tools.mjs?v='+tag(tools)),__LICENSED_OPENSKY__:String(edition.licensedOpenSky===true)},
  bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
 cpSync('static',out,{recursive:true});
+writeFileSync(out+'/photo-tools.mjs',tools);
 if(!custom){
  await build({entryPoints:['request/main.tsx'],outfile:out+'/request/form.js',external:['*.woff2'],bundle:true,platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
  const form=readFileSync('request/index.html','utf8').replace(/\.\/(form\.(?:css|js))/g,(url,asset)=>

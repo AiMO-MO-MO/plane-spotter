@@ -272,7 +272,7 @@ export function isolatedCore(gray:Uint8Array,w:number,h:number,side:number):Fiel
  const r=Math.min(16,Math.max(7,Math.round(side*.009)));
  const rw=r*w,limit=Math.min(side*.19,Math.min(w,h)/2-2*r-1);
  const cx=w>>1,cy=h>>1,extent=Math.floor(limit);
- let best=0,score=0,other=0,trials=0,background=0;
+ let best=0,score=0,other=0,trials=0,background=0,noiseAtBest=0;
  for(let y=cy-extent;y<cy+extent;y++)for(let x=cx-extent;x<cx+extent;x++){
   const i=y*w+x,v=gray[i];
   const low=Math.min(gray[i-r],gray[i+r],gray[i-rw],gray[i+rw]);
@@ -304,11 +304,15 @@ export function isolatedCore(gray:Uint8Array,w:number,h:number,side:number):Fiel
   const separate=best&&(Math.abs(best%w-x)>r||Math.abs(Math.floor(best/w)-y)>r);
   if(strength>score){
    if(separate)other=score;
-   score=strength;best=i;background=bg;
+   score=strength;best=i;background=bg;noiseAtBest=noise;
   }else if(separate)other=Math.max(other,strength);
  }
- if(!best||background-gray[best]<60||score<4.5||other>score*.92)return;
- const cutoff=Math.max(18,(background-gray[best])*.26);
+ const contrast=background-gray[best],faint=contrast<60;
+ if(!best||contrast<30||score<4.5||other>score*.92)return;
+ // A small faded silhouette needs a smooth, bright surround and a
+ // clear lead over other specks. This remains a burst measurement only.
+ if(faint&&(noiseAtBest>3||other>score*.5||background<115))return;
+ const cutoff=Math.max(faint?10:18,contrast*.26);
  let l=r,t=r,right=-r,bottom=-r,n=0,sx=0,sy=0,total=0;
  for(let y=1-r;y<r;y++)for(let x=1-r;x<r;x++){
   const v=background-gray[best+x+y*w];
@@ -319,6 +323,7 @@ export function isolatedCore(gray:Uint8Array,w:number,h:number,side:number):Fiel
   sx+=v*x;sy+=v*y;total+=v;n++;
  }
  const width=right-l+1,height=bottom-t+1,span=Math.max(width,height);
+ if(faint&&(n<5||span>8||total<86||n<width*height*.4))return;
  if(background>242||n<=2*r&&score<5||n>r*r||n<3||n<width*height*.14||height<2||width<2||span>side*.04||span>=2*r-2)return;
  return {right:(best%w+.5+sx/total-w/2)/side,up:(h/2-Math.floor(best/w)-.5-sy/total)/side,
   pixels:n,span:span/side,faint:true,isolated:true};

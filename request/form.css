@@ -42,3 +42,11 @@ button:disabled{opacity:.53;cursor:default}
 .complete button{margin:14px auto}
 [role=alert]{color:#922a19}
 [role=status]{background:#fff6d5;padding:12px;border-radius:13px;margin:14px 0}
+.match-pilot{margin:12px 0 18px;border-top:1px solid #d6e4ef}
+.match-pilot summary{cursor:pointer;padding:12px 0;font-weight:650;color:#145593}
+.match-pilot .pilot-badge{display:block;width:138px;margin:auto}
+.match-pilot .palette{display:grid;grid-template-columns:minmax(34px,1fr) repeat(5,minmax(0,42px));gap:8px}
+.match-pilot .color{width:100%;aspect-ratio:1;min-height:0}
+.match-pilot .color svg{filter:drop-shadow(0 1px 1px #000a)}
+.looks{display:flex;flex-wrap:wrap;gap:6px}
+.looks [aria-pressed=true]{background:#16466e;border-color:#16466e;color:white}

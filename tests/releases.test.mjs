@@ -3,7 +3,7 @@ import {strict as assert} from 'node:assert';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {editions,audit} from '../tools/releases.mjs';
+import {publicSettings,editions,audit,verifyDetector} from '../tools/releases.mjs';
 
 function directory(t){
  const root=mkdtempSync(join(tmpdir(),'edition-test-'));
@@ -36,4 +36,18 @@ test('a leftover export, a maker key or missing files block a release',t=>{
  writeFileSync(join(out,'app.js'),'');
  writeFileSync(join(out,'Flight-request-test.txt'),'dummy');
  assert.throws(()=>audit(out,false,assets),/Unexpected/);
+});
+
+test('private fields and existing album namespaces cannot enter custom editions',()=>{
+ assert.throws(()=>publicSettings({id:'cloud',address:'not public'}),/unrecognized/);
+ for(const id of ['gift-1234567890abcdef','preview-gift-1234567890abcdef'])
+  assert.throws(()=>publicSettings({id}),/album/);
+ assert.equal(publicSettings({id:'cloud'}).id,'cloud');
+});
+
+test('a stale detector path cannot be shipped with an updated model',t=>{
+ const root=directory(t);
+ writeFileSync(join(root,'app.js'),'./photo-tools.mjs?v=123');
+ writeFileSync(join(root,'photo-tools.mjs'),'// new model');
+ assert.throws(()=>verifyDetector(root),/Outdated detector/);
 });

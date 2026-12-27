@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Camera,Check,Download,Gift,LockKeyhole,MapPin,Plane,Plus,Share,X} from 'lucide-react';
-import {freshId,routeNames,validName,colors} from '../lib/gifts';
+import {freshId,routeNames,validName,colors,skin,hair,styles} from '../lib/gifts';
 import {newRouteKey,rememberRouteKey} from '../lib/pass-route';
 import {labels} from '../lib/family-trip';
 import {sealRequest,type Place} from '../lib/request';
@@ -31,7 +31,13 @@ function Form(){
  const [places,setPlaces]=useState<Place[]>([]),[agree,consent]=useState(false);
  const [file,ready]=useState<File|null>(null),[notice,tell]=useState(''),[cached,remember]=useState(false);
  const image=useRef<HTMLInputElement>(null);
- const pilot='130'+cap+'0';
+ const [tone,setTone]=useState(1),[locks,setLocks]=useState(3),[style,setStyle]=useState(0),[glasses,wear]=useState(false);
+ const pilot=[tone,locks,style,cap,Number(glasses)].join('');
+ function swatches(title:string,palette:string[],names:string[],value:number,select:(n:number)=>void){
+  return <div className="palette" role="group" aria-label={title}><b>{title}</b>
+    {palette.map((c,i)=><button key={c} className="color" style={{background:c}} aria-pressed={value===i} aria-label={names[i]} onClick={()=>select(i)}>{value===i&&<Check/>}</button>)}
+  </div>;
+ }
  const valid=validName(name.trim())&&agree&&!busy;
  const actual=places.filter(p=>p.address.trim());
  const change=(i:number,p:Partial<Place>)=>setPlaces(places.map((s,j)=>i===j?{...s,...p}:s));
@@ -75,6 +81,13 @@ function Form(){
    <label>Nickname<input autoComplete="off" value={name} onChange={e=>setName(e.target.value)} maxLength={16} placeholder="Sunny"/></label>
    <small>{name&&!validName(name.trim())?'Use letters, spaces, apostrophes or hyphens.':'Anyone with the finished pass can see this. Skip full names.'}</small>
    <div className="palette"><b>Cap color</b>{colors.map((c,i)=><button key={c} className={'color c'+i} aria-pressed={i===cap} aria-label={['Blue','Teal','Red','Purple'][i]} onClick={()=>color(i)}>{i===cap&&<Check/>}</button>)}</div>
+   <details className="match-pilot"><summary>Customize the pilot</summary>
+    <Pilot code={pilot}/>
+    {swatches('Skin',skin,['Peach','Honey','Caramel','Chestnut','Umber'],tone,setTone)}
+    {swatches('Hair',hair,['Brown','Black','Auburn','Blond','Hazel'],locks,setLocks)}
+    <div className="looks">{styles.map((label,i)=><button key={label} aria-pressed={style===i} onClick={()=>setStyle(i)}>{label}</button>)}
+     <button aria-pressed={glasses} onClick={()=>wear(!glasses)}>Glasses</button></div>
+   </details>
    <input hidden ref={image} type="file" accept="image/*" onChange={async e=>{
     const f=e.target.files?.[0];e.target.value='';if(!f)return;
     work(true);warn('');

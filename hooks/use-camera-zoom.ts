@@ -53,5 +53,7 @@ export function useCameraZoom(video:RefObject<HTMLVideoElement|null>,ready:boole
   },140);
   return()=>clearTimeout(timer);
  },[zoom,ready,video,frozen]);
- return {zoom,lens,digital:Math.max(1,zoom/lens),change};
+ // While zooming back out the hardware may still be at 4x. The displayed
+ // crop and sightline must agree until the lens actually moves.
+ return {zoom:Math.max(zoom,lens),lens,digital:Math.max(1,zoom/lens),change};
 }

@@ -5,7 +5,7 @@ import {cleanNote} from './card-record';
 import type {Contact,MatchNote} from './planes';
 import {shutterPosition} from './sighting';
 import {trueDirection} from './true-north';
-import {aimAt,positionTime,signedAngle,targetLook,type Observer,type CameraBasis} from './sky-guide';
+import {aimAt,signedAngle,targetLook,type Observer,type CameraBasis} from './sky-guide';
 import {nearRunway} from './airfields';
 export type Direction={bearing?:number;tilt?:number;zoom?:number;compassError?:number;basis?:CameraBasis;magnetic?:boolean};
 export type SkyMotion={east:number;up:number;error:number};
@@ -42,12 +42,7 @@ export function evidence(contacts:Contact[],at:number,clues:Clues){
 }
 
 // Keep the original report age for the stale gate, even when aiming ahead.
-export function guideLook(o:Observer,p:Contact,observedAt:number,now:number){
- const at=positionTime(p,observedAt);
- if(!Number.isFinite(at)||now-at>30||at-now>5)return targetLook(o,p,observedAt,now);
- const look=shutterLook(o,{...p,positionAt:at},now);
- return {...look,age:Math.max(0,now-at),fresh:true,estimated:now!==at};
-}
+export const guideLook=targetLook;
 
 function shutterLook(o:Observer,p:Contact,at:number){
  return targetLook(o,shutterPosition(p,at),at,at);

@@ -1,7 +1,7 @@
 import {existsSync,readFileSync,statSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {gzipSync} from 'node:zlib';
-import {editions,audit,compareLive,core} from './releases.mjs';
+import {editions,audit,compareLive,core,verifyDetector} from './releases.mjs';
 
 function run(...args){
  execFileSync(process.execPath,args,{stdio:'inherit',timeout:120000,windowsHide:true});
@@ -12,9 +12,11 @@ run(tsc,'--noEmit');
 run('--test','--test-reporter=dot','tests/*.test.mjs');
 run('build.mjs');
 audit('dist',true);
+verifyDetector('dist');
 for(const {id,file} of extra){
  run('build.mjs',file);
  audit('builds/'+id,false);
+ verifyDetector('builds/'+id);
 }
 for(const name of ['app.js','styles.css','request/form.js','request/form.css']){
  const path='dist/'+name;

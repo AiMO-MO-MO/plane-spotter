@@ -1,4 +1,6 @@
 import type {Contact, Fix} from './planes';
+import {shutterAltitude,shutterPosition} from './projection.mjs';
+export {shutterPosition};
 
 type Snapshot = {contacts:Contact[];observedAt:number};
 
@@ -27,36 +29,15 @@ function measuredHeight(reports:Contact[],latest:Contact,seconds:number){
     past.heading==null||Math.abs((past.heading-latest.heading+540)%360-180)>18)return;
  const dt=latest.positionAt!-past.positionAt!;
  if(dt>30||seconds>dt/2||latest.speed<30||latest.speed>800)return;
- const traveled=111195*Math.hypot(latest.lat-past.lat,
-  ((latest.lon-past.lon+540)%360-180)*Math.cos(latest.lat*Math.PI/180));
+ const east=((latest.lon-past.lon+540)%360-180)*Math.cos(latest.lat*Math.PI/180);
+ const north=latest.lat-past.lat;
+ const traveled=111195*Math.hypot(north,east);
+ const course=Math.atan2(east,north)*180/Math.PI;
+ if(Math.abs((course-latest.heading+540)%360-180)>30)return;
  const expected=latest.speed*.514444*dt;
  const climb=(latest.altitude-past.altitude)/dt;
  if(Math.abs(traveled-expected)>expected*.25+30||!Number.isFinite(climb)||Math.abs(climb)>70)return;
  return latest.altitude+seconds*climb;
-}
-
-function shutterAltitude(p:Contact,seconds:number){
- const rate=p.verticalRate;
- if(p.altitude==null||rate==null||!Number.isFinite(rate)||Math.abs(rate)>6000||
-    !Number.isFinite(seconds)||Math.abs(seconds)>30)return p.altitude;
- return p.altitude+rate*seconds/60;
-}
-
-/** Comparison only. Never use this copy as a recorded point. */
-export function shutterPosition(p:Contact,at:number):Contact{
- if(p.interpolated?.time===at){
-  const {lat,lon,altitude}=p.interpolated;
-  return {...p,lat,lon,altitude,positionAt:at};
- }
- const seconds=at-(p.positionAt??NaN);
- const copy={...p,positionAt:at,altitude:shutterAltitude(p,seconds)};
- if(!Number.isFinite(seconds)||Math.abs(seconds)>30||p.speed==null||!(p.speed>0&&p.speed<=1000)
-    ||p.heading==null||!Number.isFinite(p.heading))return copy;
- const rad=Math.PI/180,course=p.heading*rad,d=p.speed*1.852*seconds/(3600*6371);
- const lat=p.lat*rad;
- const next=Math.asin(Math.sin(lat)*Math.cos(d)+Math.cos(lat)*Math.sin(d)*Math.cos(course));
- const delta=Math.atan2(Math.sin(course)*Math.sin(d)*Math.cos(lat),Math.cos(d)-Math.sin(lat)*Math.sin(next));
- return {...copy,lat:next/rad,lon:(p.lon+delta/rad+540)%360-180};
 }
 
 /** Rank aircraft for the shutter time. Estimates are used only for ranking,

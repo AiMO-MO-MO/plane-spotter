@@ -83,8 +83,8 @@ function Landscape({scene,t,turn}:{scene:Scenery;t:number;turn:number}){
  </>;
 }
 
-type Chart={visits?:{fix:Fix}[];neighborhood?:number;street?:number;scenery?:Scenery;fixes:Fix[];p:Fix;marker?:Fix|null;mode:string;practice:boolean;inset?:boolean;sim?:{lateral:number;shift:number;pitch:number;roll:number}};
-export function RouteSketch({fixes,p,marker,mode,practice,inset,sim,scenery,visits,neighborhood,street}:Chart){
+type Chart={airport?:boolean;kind?:string;visits?:{fix:Fix}[];neighborhood?:number;street?:number;scenery?:Scenery;fixes:Fix[];p:Fix;marker?:Fix|null;mode:string;practice:boolean;inset?:boolean;sim?:{lateral:number;shift:number;pitch:number;roll:number}};
+export function RouteSketch({fixes,p,marker,mode,practice,inset,sim,scenery,visits,neighborhood,street,airport,kind}:Chart){
  const {west,east,south,north}=bounds(inset?[...fixes,p]:fixes);
  const follow=mode!=='map'&&!inset;
  const pilot=mode==='cockpit'&&!inset;
@@ -102,12 +102,12 @@ export function RouteSketch({fixes,p,marker,mode,practice,inset,sim,scenery,visi
  const rise=clamp((sim?.pitch??0)*2.5+(sim?.shift??0)*.045,55);
  const roll=clamp(bank+(sim?.roll??0),30);
  const label=inset?'Route':pilot&&practice?'Practice scenery':follow?'Flight path facing ahead':'Flight path from above';
- return <svg className={'route-sketch'+(inset?' route-inset':'')} viewBox="0 0 360 360" preserveAspectRatio={visits&&pilot?"xMidYMid slice":undefined} role="img" aria-label={label}>
+ return <svg className={'route-sketch'+(inset?' route-inset':'')} viewBox="0 0 360 360" preserveAspectRatio={practice&&pilot?"xMidYMid slice":undefined} role="img" aria-label={label}>
  {practice&&pilot?<g transform={'translate('+(-offset)+' '+rise+') rotate('+(-roll)+' 180 146)'}>
   <path fill="#b7e6ff" d="M-400 -340H760V143H-400Z"/>
   <path fill="#84bf83" d="M-400 143H760V600H-400Z"/>
   <path fill="#66a576" d="M-220 143l170-12 75 7 44-12 73 17 40-4 29 3 80-18 85 11 140-5 75 13Z"/>
-  {visits&&progress<.065?<g transform={'translate(180 143) scale('+(1+progress*16)+')'}>
+  {airport&&progress<.065?<g transform={'translate(180 143) scale('+(1+progress*16)+')'}>
    <path d="M-8 0H8L128 220H-128Z" fill="#40596e" stroke="white" strokeWidth="2"/>
    <path d="M0 3V220" stroke="white" strokeWidth="3" strokeDasharray="10 9"/>
   </g>:scenery&&scenery!=='runway'?<Landscape scene={scenery} t={progress} turn={clamp(aim,40)}/>:<>
@@ -152,7 +152,12 @@ export function RouteSketch({fixes,p,marker,mode,practice,inset,sim,scenery,visi
   {marker&&<g transform={'translate('+xy(marker)+') scale('+(inset?2:1)+')'}>
    <path d="M0-13L4-4 13-4 6 3 8 12 0 7-8 12-6 3-13-4-4-4Z" fill="#ffd25c" stroke="#132f4b" strokeWidth="2"/></g>}
   <g transform={'translate('+xy(p)+') rotate('+bearing+') scale('+(inset?2:1.2)+')'}>
-   <path d="M0 -18L4 -6L16 3V6L3 3L2 10L7 15L-7 15L-2 10L-3 3L-16 6V3L-4 -6Z" fill="white" stroke="#163452" strokeWidth="2"/></g>
+   {kind==='helicopter'?<g stroke="#163452" fill="white" strokeWidth="1.5">
+    <path d="M-3 1L-2 13H-7V16H7V13H2L3 1Z"/><ellipse cy="-4" rx="7" ry="11"/>
+    <path d="M-15 -9L15 3M-6 12L6 -18" strokeWidth="5" strokeLinecap="round"/>
+    <path d="M-15 -9L15 3M-6 12L6 -18" stroke="white" strokeWidth="3" strokeLinecap="round"/>
+    <circle cy="-3" r="3" fill="#ffdc52"/>
+   </g>:<path d="M0 -18L4 -6L16 3V6L3 3L2 10L7 15L-7 15L-2 10L-3 3L-16 6V3L-4 -6Z" fill="white" stroke="#163452" strokeWidth="2"/>}</g>
  </g>}
  </svg>;
 }

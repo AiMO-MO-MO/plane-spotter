@@ -26,6 +26,19 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
  const latestAim=useRef<{time:number;direction:Direction}|null>(null);
  const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),watch=useRef<number|null>(null),alive=useRef(true),running=useRef(false),file=useRef<HTMLInputElement>(null),refreshBusy=useRef<number|null>(null),runId=useRef(0);
  const {zoom,shoot,sampling,frameCount,cancel}=useBurstCamera(video,cameraReady);
+ const [aspect,setAspect]=useState(1);
+ useEffect(()=>{
+  const preview=video.current;
+  if(!preview)return;
+  function measure(){
+   if(preview?.clientWidth&&preview.clientHeight)setAspect(preview.clientWidth/preview.clientHeight);
+  }
+  measure();
+  if(typeof ResizeObserver==='undefined')return;
+  const size=new ResizeObserver(measure);
+  size.observe(preview);
+  return()=>size.disconnect();
+ },[]);
  const positions=useRef<Fix[]>([aircraftFix(contact,observedAt)]);
  function stop(){cancel();latestAim.current=null;runId.current++;running.current=false;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(video.current)video.current.srcObject=null;if(watch.current!=null)navigator.geolocation.clearWatch(watch.current);watch.current=null;setObserver(null);setBasis(null);setSensorAt(0);}
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;stop();};},[]);
@@ -53,7 +66,9 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
   if(!started)return;
   const pollOnce=()=>{if(!document.hidden&&running.current)void refreshTarget();};
   let poll:ReturnType<typeof setInterval>|undefined;
-  const first=setTimeout(()=>{pollOnce();poll=setInterval(pollOnce,20000);},Date.now()/1000-(contact.positionAt??observedAt)>25?0:Math.min(12,radarFeed.wait())*1000);
+  // Even an aging fix must respect the area scan cooldown. An immediate
+  // rejected lookup would otherwise leave the guide waiting 20 seconds.
+  const first=setTimeout(()=>{pollOnce();poll=setInterval(pollOnce,20000);},Math.min(60,radarFeed.wait())*1000);
   const clock=setInterval(()=>setNow(Date.now()),350);
   const hidden=()=>{if(document.hidden){stop();setStarted(false);setCameraReady(false);setCameraStarting(false);setStarting(false);setLocationPending(false);}};document.addEventListener('visibilitychange',hidden);
   let last=0;
@@ -65,7 +80,7 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
    if(!reading)return;
    const direction=trueDirection(reading.direction,recentGuideFix(),time);
    latestAim.current={time,direction};
-   if(!reading.basis||!direction.basis||direction.bearing==null){
+   if(!reading.basis||!direction.basis||direction.bearing==null||(direction.compassError??0)>12){
     setBasis(null);setNeedsNorth(true);last=0;return;
    }
    if(time-last<90)return;
@@ -194,7 +209,7 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
   const projected=current;
   const aimed=!!(projected&&projected.elevation!=null&&fresh&&
    direction.basis&&direction.bearing!=null&&(direction.compassError??0)<=12&&
-   aimAt(projected.direction,direction.basis,true,direction.zoom).aligned);
+   aimAt(projected.direction,direction.basis,true,direction.zoom,aspect).aligned);
   // A distant radar selection is still useful for a radar card. It
   // must never receive the normal close-range photo alignment bonus.
   const aligned=aimed&&!state.approximate;
@@ -211,7 +226,7 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
  const kind=planeDiscovery(target.contact).label,spotting=radarGuide(look,locationReady,targetMissing,spottingLimitMiles(kind));
  const {high,approximate}=spotting;
  const height=spotting.guide?heightWords(target.contact.altitude,observer?.altitude??null):"";
- const guidance=spotting.guide&&look&&basis&&now-sensorAt<1600?aimAt(look.direction,basis,true,zoom.zoom):null;
+ const guidance=spotting.guide&&look&&basis&&now-sensorAt<1200?aimAt(look.direction,basis,true,zoom.zoom,aspect):null;
  const lastTone=useRef(0);
  useEffect(()=>{
   if(approximate||!guidance?.aligned||!cameraReady||!started)return;
@@ -239,7 +254,7 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
   </div>:<>
    {!pending&&<div className="sky-aim-area">
     <div className={`sky-hud ${spotting.guide?'':'sky-hud-paused'}`}>
-     <SkyAimOverlay rotor={planeDiscovery(target.contact).icon==='helicopter'} guidance={guidance} zoom={zoom.zoom}/>
+     <SkyAimOverlay rotor={planeDiscovery(target.contact).icon==='helicopter'} guidance={guidance} zoom={zoom.zoom} aspect={aspect}/>
      <SkyDistance miles={rangeMiles} groundOnly={distanceCurrent&&look.elevation==null} elevation={spotting.guide&&look?look.elevation:null}/>
      <span className="sky-hud-mode">{spotting.guide?'Feet still':'Waiting'}</span>
     </div>

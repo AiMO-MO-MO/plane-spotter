@@ -1,4 +1,5 @@
 'use client';
+declare const __PHOTO_TOOLS_URL__:string;
 import CaptainMark from './captain-mark';
 import {inspectSky,type Speck} from '../lib/distant';
 import ParentTools from './parent-tools';
@@ -133,7 +134,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
   if(photoToolsPromise)return photoToolsPromise;
   photoToolsPromise=new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.type='module';script.src='./photo-tools.mjs?v=49';
+   script.type='module';script.src=__PHOTO_TOOLS_URL__;
    const timer=setTimeout(failed,12000);
    function failed(){
     clearTimeout(timer);script.onload=script.onerror=null;script.remove();
@@ -260,6 +261,8 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
   nextScan.current=0;
   setScanning(true);setError('');
   try{
+   // No reason to prompt for location when a fresh scan is blocked.
+   if(radarFeed.wait()>15&&!recentRadarArea())throw Error('Radar paused');
    const location=await radarLocation(navigator.geolocation,mode==='locate',auto);
    if(id!==nearbyRequestId.current||document.hidden)return;
    if(!location.place){setError('Ask a grown-up to help find your spot.');return;}
@@ -285,13 +288,13 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
    }
    setClock(Date.now());setObservedAt(d.observedAt);setSkyRetryAt(Date.now()+Math.max(8,Math.min(11,radarFeed.wait()))*1000);setLooked(true);
    nextScan.current=Date.now()+20000;
-  }catch(error:any){
+  }catch{
    if(id!==nearbyRequestId.current)return;
-   const seconds=Math.min(Number(error?.retryAfter)||15,Math.max(12,radarFeed.wait()));
+   const seconds=Math.max(12,radarFeed.wait());
    // A transient outage must not cancel the remaining foreground scans.
    nextScan.current=Date.now()+20000;
    setSkyRetryAt(Date.now()+seconds*1000);setClock(Date.now());
-   setError('Radar’s taking a break. Try again soon!');
+   setError(seconds>60?'Radar’s resting. Let’s look at our cards!':'Radar’s taking a break. Try again soon!');
   }finally{
    if(id===nearbyRequestId.current)setScanning(false);
   }

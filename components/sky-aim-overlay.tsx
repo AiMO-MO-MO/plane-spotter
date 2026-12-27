@@ -1,7 +1,7 @@
 import {ArrowUp,Crosshair,Plane,Helicopter} from 'lucide-react';
 import {skyMarker,type aimAt} from '../lib/sky-guide';
-export default function SkyAimOverlay({guidance,zoom,rotor}:{rotor:boolean;zoom:number;guidance:ReturnType<typeof aimAt>|null}) {
- const m=guidance?skyMarker(guidance,zoom):null,Icon=rotor?Helicopter:Plane;
+export default function SkyAimOverlay({guidance,zoom,rotor,aspect}:{rotor:boolean;zoom:number;aspect:number;guidance:ReturnType<typeof aimAt>|null}) {
+ const m=guidance?skyMarker(guidance,zoom,aspect):null,Icon=rotor?Helicopter:Plane;
  // Leave space for the turn hint and shutter below the crosshair.
  const top=m?(m.inView?50+(m.top-50)*.52:m.top):50;
  const arrowTop=top>50?'min('+top+'%, max(60%, calc(100% - 288px)))':top+'%';

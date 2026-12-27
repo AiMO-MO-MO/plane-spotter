@@ -107,7 +107,7 @@ export default function SkyDiscovery({feature,dots,onChoose,onFind,onMeet,onRefr
     <button aria-label="Meet the plane" onClick={onMeet} disabled={busy}><Plane size={23}/>{busy?'Opening…':'Meet it!'}</button>
    </div>
   </div>:<div className="tower-panel tower-empty" role="status"><h2>{message}</h2>
-   {!scanning&&!busy&&<button className="secondary check-sky" disabled={wait>0} onClick={onRefresh}><RefreshCw/>{wait?'One moment…':'Look again!'}</button>}
+   {!scanning&&!busy&&wait<=60&&<button className="secondary check-sky" disabled={wait>0} onClick={onRefresh}><RefreshCw/>{wait?'One moment…':'Look again!'}</button>}
   </div>}
  </section>;
 }

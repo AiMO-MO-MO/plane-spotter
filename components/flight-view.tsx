@@ -1,5 +1,6 @@
 "use client";
-import edition from '@edition';
+import CaptainMark from './captain-mark';
+import edition from '../lib/current-edition';
 import {useEffect,useRef,useState,useMemo} from 'react';
 import {centered,flyBeside,steer,type Stick,type Drift} from '../lib/steering';
 import {ArrowLeft,Camera,Home,Info,Pause,Play,RotateCcw,Shuffle,X} from 'lucide-react';
@@ -48,7 +49,7 @@ function MapInfo({imagery,terrain}:{imagery:string;terrain:boolean}){
   </div>}
  </div>;
 }
-type FlightProps={fixes:Fix[];name:string;kind:string;typeCode?:string;onBack:()=>void;onHome:()=>void;initialMode?:string;practice?:boolean;sightingTime?:number};
+type FlightProps={fixes:Fix[];name:string;kind:string;typeCode?:string;onBack:()=>void;onHome:()=>void;initialMode?:string;practice?:boolean;initialTrip?:number;sightingTime?:number};
 export default function FlightView(props:FlightProps){
  if(!props.practice)return <FlightPlayer {...props}/>;
  return <Practice key={props.typeCode||props.kind} {...props}/>;
@@ -56,7 +57,7 @@ export default function FlightView(props:FlightProps){
 function Practice(props:FlightProps){
  const {kind,typeCode,onBack,onHome}=props;
  const [choices,setChoices]=useState(()=>dealTrips(kind,lastChoices()));
- const [index,setIndex]=useState<number|null>(null);
+ const [index,setIndex]=useState<number|null>(props.initialTrip??null);
  const route=useMemo(()=>index===null?null:practiceTrip(index,kind,typeCode),[index,kind,typeCode]);
  useEffect(()=>{rememberChoices(choices);},[choices]);
  function shuffle(){
@@ -69,7 +70,7 @@ function Practice(props:FlightProps){
    <button className="flight-back" aria-label="Back to card" onClick={onBack}><ArrowLeft size={25}/></button>
    <div><small>Practice flight</small><h1>Where to?</h1></div>
    <button className="flight-home" aria-label={edition.title+" home"} onClick={onHome}>
-    <img src="./captain.webp" alt="" width="64" height="44"/>
+    <CaptainMark width={64} height={44}/>
    </button>
   </header>
   <div className="trip-tickets" aria-live="polite" aria-atomic="true">
@@ -215,7 +216,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
      <button key={id} aria-label={id==='cockpit'?'Pilot view':label} aria-pressed={mode===id} onClick={()=>choose(id)}>{label}</button>)}
    </div>
    <button className="flight-home" aria-label={edition.title+" home"} onClick={onHome}>
-    <img src="./captain.webp" alt="" width="64" height="44"/>
+    <CaptainMark width={64} height={44}/>
    </button>
   </header>
   <div className={'flight-window'+(mode==='cockpit'?' piloting':'')}>

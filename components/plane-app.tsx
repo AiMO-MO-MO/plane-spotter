@@ -1,4 +1,5 @@
 'use client';
+import CaptainMark from './captain-mark';
 import {inspectSky,type Speck} from '../lib/distant';
 import ParentTools from './parent-tools';
 import {cardRecord,flightPoint,fillAircraft} from '../lib/card-record';
@@ -32,7 +33,7 @@ import {currentPlace,radarLocation,recentRadarArea,forgetGuideFix,recentSpotPlac
 import SkyFinder,{type SkyPhoto} from "./sky-finder";
 import {collectPlanes,findCollected,withStarters,favoriteKeys,type CollectedPlane,type Sighting} from "../lib/collection";
 import {starterDeck} from '../lib/sample-hangar';
-import edition from '@edition';
+import edition from '../lib/current-edition';
 const starters=starterDeck(edition.starterCards);
 declare const __LICENSED_OPENSKY__:boolean;
 type Screen="home"|"identify"|"today"|"card"|"logbook"|"hunt";
@@ -67,7 +68,7 @@ async function details(p:Partial<Contact>):Promise<Aircraft>{
  const more=await lookupAircraft(id,type,p.callsign);
  return more?fillAircraft(base,cardRecord(more)):base;
 }
-export default function PlaneApp(){
+export default function PlaneApp({onGift}:{onGift:()=>void}){
  const [favorites,setFavorites]=useState<string[]>([]);
  const heartKey=useRef('');
  function loadHearts(key:string){
@@ -550,16 +551,16 @@ export default function PlaneApp(){
  screen==="identify"?<header className="flight-nav photo-nav">
   <button aria-label="Home" onClick={()=>navigate("home")}><ArrowLeft size={27}/></button>
   <h1>{heading}</h1>
-  <img src="./captain.webp" alt="" width="62" height="42"/>
+  <CaptainMark width={62} height={42}/>
  </header>:<header className="flight-nav">
   <button onClick={()=>navigate(screen==="card"&&back!=="identify"?back:"home")}><ArrowLeft size={22}/>{screen==="card"&&back!=="identify"&&back!=="home"?"Back":"Home"}</button>
-  {screen==="logbook"?<h1>Our cards</h1>:<button className="captain-home-link" onClick={()=>navigate("home")} aria-label={edition.title+" home"}><img src="./captain.webp" alt="" width="70" height="47"/></button>}
-  {screen==="logbook"?<img src="./captain.webp" alt="" width="66" height="44"/>:<button disabled={busy&&screen==="card"} onClick={openLog}><Layers size={19}/>Our cards</button>}
+  {screen==="logbook"?<h1>Our cards</h1>:<button className="captain-home-link" onClick={()=>navigate("home")} aria-label={edition.title+" home"}><CaptainMark width={70} height={47}/></button>}
+  {screen==="logbook"?<CaptainMark width={66} height={44}/>:<button disabled={busy&&screen==="card"} onClick={openLog}><Layers size={19}/>Our cards</button>}
  </header>)}<main>
  {!cameraScreen&&screen!=="home"&&screen!=="today"&&error&&<div className="message error" role="alert">{error}</div>}
 
  {!cameraScreen&&screen!=="home"&&screen!=="today"&&busy&&<div className="busy" role="status"><span className="spinner"/>{status||"One moment…"}</div>}
- {screen==="home"&&(<CollectorHome opening={busy} message={error} onSpot={startSpotting} onCards={openLog} onSky={enterRadar}/>)}
+ {screen==="home"&&(<CollectorHome onGift={onGift} opening={busy} message={error} onSpot={startSpotting} onCards={openLog} onSky={enterRadar}/>)}
  <input ref={camera} hidden type="file" accept="image/*" capture="environment" onChange={e=>{void prepare(e.target.files?.[0],true);e.target.value='';}}/><input ref={upload} hidden type="file" accept="image/*,.heic,.heif" onChange={e=>{void prepare(e.target.files?.[0]);e.target.value='';}}/>
  {screen==="identify"&&<div className="kid-spot-page"><PhotoSpotter onCheck={retry&&!busy?checkAgain:undefined} retake={retake} camera={spotCamera} photo={photo} busy={busy} onCamera={()=>camera.current?.click()} onCapture={capturePhoto} onUpload={()=>upload.current?.click()} onRetake={startSpotting}/>
  </div>}

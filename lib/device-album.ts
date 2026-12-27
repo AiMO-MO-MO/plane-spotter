@@ -1,4 +1,4 @@
-import edition from '@edition';
+import edition from './current-edition';
 import {collectPlanes,type Sighting} from './collection';
 
 // One album in this browser's storage. Wait for commit (including quota checks)

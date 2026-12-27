@@ -1,6 +1,6 @@
 // Thresholds and true headings from https://www.airnav.com/airport/KAUS and
 // https://www.airnav.com/airport/KGTU. Used for educational scenery only.
-import edition from '@edition';
+import edition from './current-edition';
 import type {Fix,Contact} from './planes';
 export const strips=[
  {name:'Austin',number:'18R',lat:30.213616,lon:-97.679365,course:179,feet:541},

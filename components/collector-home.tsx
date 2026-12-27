@@ -1,5 +1,6 @@
 "use client";
-import edition from '@edition';
+import Pilot from "./pilot";
+import edition,{gift,guideURL} from '../lib/current-edition';
 import PhotoArt from './photo-art';
 
 function SkyArt({book=false}:{book?:boolean}){
@@ -32,17 +33,17 @@ function SkyArt({book=false}:{book?:boolean}){
  </svg>;
 }
 
-export default function CollectorHome({onSpot,onCards,onSky,opening,message}:{opening?:boolean;message?:string;onSpot:()=>void;onCards:()=>void;onSky:()=>void}){
+export default function CollectorHome({onSpot,onCards,onSky,opening,message,onGift}:{onGift:()=>void;opening?:boolean;message?:string;onSpot:()=>void;onCards:()=>void;onSky:()=>void}){
  return <div className="captain-home">
   <header className="captain-welcome">
-   <img fetchPriority="high" className="captain-emblem" src="./captain.webp" alt="" width="1080" height="720"/>
+   {gift?<button className="gift-replay" aria-label="My first flight" onClick={onGift}><Pilot code={gift.pilot}/></button>:<img fetchPriority="high" className="captain-emblem" src="./captain.webp" alt="" width="1080" height="720"/>}
    <h1><span>{edition.brand}</span>{edition.title}</h1>
   </header>
   <nav className="captain-menu" aria-label="Choose an adventure">
    <button className="home-tile catch-tile" onClick={onSpot}><PhotoArt/><strong>Spot a plane</strong></button>
    <button className="home-tile radar-tile" onClick={onSky}><SkyArt/><strong>What's flying?</strong></button>
    <button className="home-tile album-tile" onClick={onCards} disabled={opening} aria-busy={opening}><PhotoArt album/><strong aria-live="polite">{opening?'Opening…':message?'Try cards again':'Our cards'}</strong></button>
-   <a className="home-tile guide-tile" href="./?explore"><SkyArt book/><strong>Explore planes</strong></a>
+   <a className="home-tile guide-tile" href={guideURL}><SkyArt book/><strong>Explore planes</strong></a>
   </nav>
  </div>;
 }

@@ -10,6 +10,12 @@ Real sightings appear first. A photo replaces the corresponding model starter, w
 
 Use Safari or Chrome over HTTPS. Allow camera, location and motion access for the features you want. Explore and practice flights work without those permissions. For a shortcut on iPhone, open Share and choose Add to Home Screen. Keep using the same browser or installed app for your collection.
 
+## Received a boarding pass?
+
+Use the link on your phone or scan the QR code. Tap **Fly!** on the welcome card for the selected practice flight or choose **Home**. On later visits tap the pilot above the home tiles to fly it again. Bookmark the complete link so your browser keeps opening this edition.
+
+Anyone with the link can see its nickname, illustrated pilot, scenic destination and starter cards. Gift links are portable settings, with no accounts, private access controls or link revocation. They do not contain saved photos or sightings. Each gift has a separate local album ID, and a fresh browser starts with the starter cards.
+
 ## How it works
 
 - **Spot a plane** compares photos on the device. The first comparison may download a large vision model. A recent sighting can use time, direction, motion and nearby flights. Older imports rely mostly on the picture. Tiny or blurry aircraft can be misidentified.

@@ -55,6 +55,15 @@ python -m http.server 4184 --bind 127.0.0.1 --directory dist
 
 Open http://127.0.0.1:4184/ in the browser. The main branch contains the source. Publish the contents of dist at the root of the gh-pages branch, including .nojekyll.
 
+## Maintaining every gift
+
+[Technology tracker](ROADMAP.md) · [Request form](https://aimo-mo-mo.github.io/plane-spotter/request/)
+
+1. Work on the shared code here. Run `pnpm check:all` to check types, run tests, build the demo and every local edition, audit the outputs and, when installed, test the private maker. It does not publish. A failed check means do not publish any of those outputs.
+2. Publish the reviewed contents of **dist only** to gh-pages. Run `pnpm check:live` after deployment. It repeats the local checks and compares ten core files with the public site. It does not test every image, a physical phone, other domains or an already open browser tab.
+3. A family pass is a set of preferences loaded by the shared app. A fresh load after caches refresh gets the updated code with the original link. Never change the published origin, path, v1 codes or storage names in place. Keep old pass fixtures and add new formats alongside them.
+4. Separately hosted editions need their own upload from builds/<id>. Never upload builds as a whole or the private maker. A standalone maker is a local export. Review and replace that HTML when its build changes.
+
 ## Make another edition
 
 Keep a single source tree. Copy `edition.json` to `editions/cloud-club/edition.json` and customize it. For example

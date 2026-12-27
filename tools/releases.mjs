@@ -1,0 +1,59 @@
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {giftBase} from '../lib/gifts.ts';
+
+export function editions(root='editions'){
+ const ids=new Set(['plane-spotter','workshop']);
+ if(!existsSync(root))return [];
+ return readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>{
+  const file=join(root,entry.name,'edition.json');
+  const {id}=JSON.parse(readFileSync(file,'utf8'));
+  if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)||ids.has(id))
+   throw Error('Invalid, duplicate or reserved edition ID in '+file);
+  ids.add(id);
+  return {id,file};
+ });
+}
+
+function files(dir,prefix=''){
+ const items=[];
+ for(const f of readdirSync(dir,{withFileTypes:true})){
+  if(!prefix&&f.name==='.git')continue;
+  const name=prefix+f.name;
+  if(f.isSymbolicLink())throw Error('Unexpected symlink in output: '+name);
+  if(f.isDirectory())items.push(...files(join(dir,f.name),name+'/'));
+  else items.push(name);
+ }
+ return items;
+}
+export function audit(out,primary,assets='static'){
+ const expected=new Set([...files(assets),'app.js','styles.css','index.html','.nojekyll']);
+ if(primary)for(const x of ['request/index.html','request/form.js','request/form.css'])expected.add(x);
+ for(const name of files(out)){
+  if(!expected.delete(name)||/(request-key|flight-request-|workshop|\.env|\.pem$|\.key$)/i.test(name))
+   throw Error('Unexpected file. Review before publishing '+out+'/'+name);
+  if(/\.(?:js|mjs|html|css|json)$/i.test(name)){
+   const source=readFileSync(join(out,name),'utf8');
+   if(/-----BEGIN [\w ]*PRIVATE KEY-----|["']?kty["']?\s*:\s*["']RSA["']/i.test(source)&&
+    /-----BEGIN [\w ]*PRIVATE KEY-----|\b(?:dp|dq|qi)["']?\s*:\s*["'][\w-]{60}/.test(source))
+    throw Error('Private key in output: '+name);
+  }
+ }
+ if(expected.size)throw Error('Missing output: '+[...expected].join(', '));
+}
+
+// Only fixed public paths are requested. Never look up an individual pass.
+export const core=['index.html','app.js','styles.css','request/index.html','request/form.js','request/form.css','vision-core.mjs','photo-tools.mjs','vision-index.json','manifest.webmanifest'];
+export async function compareLive(load=fetch){
+ const mismatch=[];
+ const tag=Date.now();
+ for(const name of core){
+  const url=new URL(name.replace(/index\.html$/,''),giftBase);
+  url.searchParams.set('check',String(tag));
+  const response=await load(url,{signal:AbortSignal.timeout(10000),redirect:'error',credentials:'omit'});
+  if(!response.ok)throw Error('Live check unavailable for '+name+' (HTTP '+response.status+')');
+  const normalized=s=>s.replaceAll('\r\n','\n');
+  if(normalized(await response.text())!==normalized(readFileSync('dist/'+name,'utf8')))mismatch.push(name);
+ }
+ return mismatch;
+}

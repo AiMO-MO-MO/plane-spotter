@@ -13,7 +13,8 @@ if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)
  ||(edition.licensedOpenSky!==undefined&&typeof edition.licensedOpenSky!=='boolean')
  ||!Array.isArray(starterCards)||!starterCards.every(s=>typeof s==='string'))
  throw new Error('Check edition ID, names and starter cards.');
-if(custom&&id==='plane-spotter')throw new Error('Give this edition a unique ID.');
+if(custom&&['plane-spotter','workshop'].includes(id))throw new Error('Give this edition a unique ID.');
+if(!custom&&id!=='plane-spotter')throw new Error('Keep the shared gift album namespace stable.');
 for(const card of starterDeck(starterCards)){
  const guide=fieldGuide(card.aircraft);
  if(guide.example||!photoTour(guide.image?.image)||!existsSync('static/'+guide.image.image))

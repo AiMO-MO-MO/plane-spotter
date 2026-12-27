@@ -17,12 +17,12 @@ export async function prepare(file,inspect) {
  const zoom=Number.isFinite(lens)&&lens>=14&&lens<=300?lens/28:undefined;
  return {zoom,dot:inspect?.(img),focus:detail(img),photo:canvas.toDataURL('image/jpeg',.8),date,bearing:metadata.GPSImgDirectionRef==='T'&&Number.isFinite(metadata.GPSImgDirection)?metadata.GPSImgDirection:undefined,lat:metadata.latitude,lon:metadata.longitude};
 }
-import {focusBox,unit,unpack,rank,smallObject,preferScene} from './vision-core.mjs?v=49';
+import {focusBox,unit,unpack,rank,smallObject,preferScene} from './vision-core.mjs?v=79ae7adc0d76';
 let ready;
 async function loadVision(){
  const [{CLIPVisionModelWithProjection,Tensor,env},data]=await Promise.all([
   import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1'),
-  fetch('./vision-index.json?v=42').then(r=>r.json())
+  fetch('./vision-index.json?v=406f27b5d4f4').then(r=>r.json())
  ]);
  env.allowLocalModels=false;env.useBrowserCache=true;env.backends.onnx.wasm.numThreads=1;
  const model=await CLIPVisionModelWithProjection.from_pretrained('Xenova/clip-vit-base-patch32',{device:'wasm',dtype:'q8'});

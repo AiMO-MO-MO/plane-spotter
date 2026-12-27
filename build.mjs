@@ -26,7 +26,9 @@ await build({entryPoints:['main.tsx'],outfile:out+'/app.js',alias:{'@edition':fi
 cpSync('static',out,{recursive:true});
 if(!custom){
  await build({entryPoints:['request/main.tsx'],outfile:out+'/request/form.js',external:['*.woff2'],bundle:true,platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
- copyFileSync('request/index.html',out+'/request/index.html');
+ const form=readFileSync('request/index.html','utf8').replace(/\.\/(form\.(?:css|js))/g,(url,asset)=>
+  url+'?v='+createHash('sha256').update(readFileSync(out+'/request/'+asset)).digest('hex').slice(0,12));
+ writeFileSync(out+'/request/index.html',form);
 }
 if(custom)for(const asset of ['captain.webp','icon-192.png','icon-512.png']){
  const path=resolve(dirname(file),asset);

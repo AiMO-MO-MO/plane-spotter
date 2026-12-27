@@ -84,6 +84,7 @@ function Form(){
    {photo?<div className="photo"><img src={photo} alt="Pass portrait"/><button onClick={()=>setPhoto('')}><X/>Remove photo</button></div>:
     <button className="photo" disabled={busy} onClick={()=>image.current?.click()}><Camera/>Add a photo · optional</button>}
    <small>The maker can use it on the printed pass. The game uses a drawing. Choose a photo you’re comfortable sharing.</small>
+   {error&&<p role="alert">{error}</p>}
   </section>
   <section><h2><Plane/>Choose their aircraft</h2>
    <div className="planes">{planes.map(p=><button key={p[0]} aria-pressed={p===plane} onClick={()=>pick(p)}><img src={'../cards/fleet/'+p[2]+'-small.webp'} alt=""/>{p[1]}</button>)}</div>

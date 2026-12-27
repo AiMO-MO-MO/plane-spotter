@@ -24,6 +24,10 @@ await build({entryPoints:['main.tsx'],outfile:out+'/app.js',alias:{'@edition':fi
  define:{__LICENSED_OPENSKY__:String(edition.licensedOpenSky===true)},
  bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
 cpSync('static',out,{recursive:true});
+if(!custom){
+ await build({entryPoints:['request/main.tsx'],outfile:out+'/request/form.js',external:['*.woff2'],bundle:true,platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
+ copyFileSync('request/index.html',out+'/request/index.html');
+}
 if(custom)for(const asset of ['captain.webp','icon-192.png','icon-512.png']){
  const path=resolve(dirname(file),asset);
  if(existsSync(path))copyFileSync(path,out+'/'+asset);

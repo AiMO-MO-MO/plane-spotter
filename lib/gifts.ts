@@ -7,7 +7,8 @@ export const skin=['#ffe0c0','#f6bb8a','#cf8651','#985334','#603327'];
 export const hair=['#463029','#201f2c','#d8753b','#f3c050','#946038'];
 export const colors=['#245ba7','#00847a','#b24457','#7450b6'];
 export const styles=['Sweep','Curls','Pigtails','Short'];
-export type Gift={id:string;name:string;pilot:string;route:number;cards:string[]};
+export type Gift={id:string;name:string;pilot:string;route:number;cards:string[];tour?:string};
+export const flightName=(g:Gift)=>g.tour?'Family flyover':routeNames[g.route];
 export function freshId(){
  return Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
 }
@@ -16,9 +17,15 @@ export function validName(text:string){
 }
 export function encodeGift(g:Gift){
  const name=btoa(String.fromCharCode(...new TextEncoder().encode(g.name))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
- return '1.'+[g.id,name,g.pilot,g.route,g.cards.join('-')].join('.');
+ return '1.'+[g.id,name,g.pilot,g.route,g.cards.join('-')].join('.')+(g.tour?'~'+g.tour:'');
 }
 export function parseGift(token:string,allowed:Set<string>):Gift|null{
+ if(token.includes('~')){
+  const [base,tour,...extra]=token.split('~');
+  if(extra.length||tour.length>460||!/^[\w-]+\.\.[\w-]+\.[\w-]+\.[\w-]+$/.test(tour))return null;
+  const gift=parseGift(base,allowed);
+  return gift?{...gift,tour}:null;
+ }
  if(token.length>250||!/^[\w.-]+$/.test(token))return null;
  const [version,id,name,pilot,route,codes,...rest]=token.split('.');
  if(version!=='1'||rest.length||!codes||!/^([a-f0-9]{16})$/.test(id)||

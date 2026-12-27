@@ -3,6 +3,8 @@ dist/
 editions/
 builds/
 workshop/
+**/request-key.json
+Flight-request-*.txt
 Captain Workshop.html
 .env*
 *.log

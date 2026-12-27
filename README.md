@@ -16,6 +16,14 @@ Use the link on your phone or scan the QR code. Tap **Fly!** on the welcome card
 
 Anyone with the link can see its nickname, illustrated pilot, scenic destination and starter cards. Gift links are portable settings, with no accounts, private access controls or link revocation. They do not contain saved photos or sightings. Each gift has a separate local album ID, and a fresh browser starts with the starter cards.
 
+## Parent requests
+
+[Plan a first flight](https://aimo-mo-mo.github.io/plane-spotter/request/) is for parents and guardians arranging a gift with the maker. A nickname is enough. Photos and places are optional. The form creates an encrypted attachment in the browser. Send it directly to the maker using Share or attach the downloaded text file. The website has no submissions inbox. The maker can read the attachment.
+
+For a family flyover the maker checks the map pins, then packages them in encrypted form in the link. Open the pass in the browser used for the request. Another browser or a device with cleared storage will need the flight key from the maker. Keep the key separate from the pass. Anyone holding both can view the route. Map providers receive requests for the areas being viewed. The illustrated flight is fictional.
+
+The public key in this project is tied to this particular maker. Forks must supply their own recipient key and corresponding private import workflow before offering the form. Keep private keys and request files out of the repository.
+
 ## How it works
 
 - **Spot a plane** compares photos on the device. The first comparison may download a large vision model. A recent sighting can use time, direction, motion and nearby flights. Older imports rely mostly on the picture. Tiny or blurry aircraft can be misidentified.

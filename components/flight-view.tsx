@@ -10,6 +10,7 @@ import {controlKind} from '../lib/control-kind';
 import FlightControls from './flight-controls';
 import {PilotPanel,RouteSketch,instruments,bounds} from './instruments';
 import {sampleTrack,type Fix} from '../lib/planes';
+import {tourTime,viewAt,tourCamera,type Tour} from '../lib/family-trip';
 declare global {interface Window {Cesium:any;CESIUM_BASE_URL:string;}}
 let cesiumPromise:Promise<any>|null=null;
 function engine(){
@@ -49,8 +50,9 @@ function MapInfo({imagery,terrain}:{imagery:string;terrain:boolean}){
   </div>}
  </div>;
 }
-type FlightProps={fixes:Fix[];name:string;kind:string;typeCode?:string;onBack:()=>void;onHome:()=>void;initialMode?:string;practice?:boolean;initialTrip?:number;sightingTime?:number};
+type FlightProps={fixes:Fix[];name:string;kind:string;typeCode?:string;onBack:()=>void;onHome:()=>void;initialMode?:string;practice?:boolean;initialTrip?:number;sightingTime?:number;tour?:Tour};
 export default function FlightView(props:FlightProps){
+ if(props.tour)return <FlightPlayer {...props} fixes={props.tour.fixes} route={props.tour}/>;
  if(!props.practice)return <FlightPlayer {...props}/>;
  return <Practice key={props.typeCode||props.kind} {...props}/>;
 }
@@ -83,7 +85,7 @@ function Practice(props:FlightProps){
   <button className="new-places" onClick={shuffle}><Shuffle size={23}/>New places</button>
  </section>;
 }
-function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',practice=false,sightingTime,route,onNext}:FlightProps&{route?:ReturnType<typeof practiceTrip>;onNext?:()=>void}){
+function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',practice=false,sightingTime,route,onNext,tour}:FlightProps&{route?:ReturnType<typeof practiceTrip>;onNext?:()=>void}){
  const point=!practice&&sightingTime?sampleTrack(fixes,sightingTime):null;
  const delay=point&&sightingTime?Math.min(...fixes.map(q=>Math.abs(q.time-sightingTime))):Infinity;
  const marker=delay<=120?point:null;
@@ -92,7 +94,8 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
  const [imagery,setImagery]=useState('');
  const [terrain,setTerrain]=useState(false);
  const [mode,setMode]=useState(initialMode),[time,setTime]=useState(fixes[0]?.time||0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(!practice&&fixes.at(-1)!.time-fixes[0].time<15 ? .25 : .5);
- const start=fixes[0]?.time||0,end=(fixes.at(-1)?.time||start);
+ const start=fixes[0]?.time||0,end=tour?.duration??(fixes.at(-1)?.time||start);
+ const view=tour?viewAt(tour,time):null;
  const [resetId,setResetId]=useState(0);
  const corridorSpeed=useMemo(()=>instruments(fixes,fixes[Math.floor(fixes.length/2)]).mph,[fixes]);
  const floor=route?.floor??0;
@@ -111,9 +114,11 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
  }
  function choose(view:string){center();setMode(view);}
  function fly(t:number,offset:Drift){
-  const base=sampleTrack(fixes,t)!;
+  const base=sampleTrack(fixes,tour?tourTime(tour,t):t)!;
   const stats=instruments(fixes,base);
-  const sim=flyBeside(base,stats.bearing,offset,(t-start)/(end-start||1),corridorSpeed,floor,end-start);
+  const amount=tour?(.12-.08*viewAt(tour,t).blend)*Math.min(1,t/5):1;
+  const control=tour&&offset!==centered?{...offset,x:offset.x*amount,y:offset.y*amount,vx:offset.vx*amount,vy:offset.vy*amount}:offset;
+  const sim=flyBeside(base,stats.bearing,control,(t-start)/(end-start||1),corridorSpeed,floor,end-start);
   const point=offset===centered?base:sim.point;
   return {point,stats:{...stats,bearing:point.heading??stats.bearing,
    slope:stats.slope+sim.pitch,bank:Math.max(-30,Math.min(30,stats.bank+sim.roll))},sim};
@@ -132,11 +137,15 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   const v=viewer.current,C=window.Cesium;if(!v)return;
   const {point:p,stats}=fly(t,m==='cockpit'?offsetRef.current:centered);
   const ground=v.scene.globe.getHeight(C.Cartographic.fromDegrees(p.lon,p.lat));
-  const {bearing,slope,bank}=stats;
-  const pitch=Math.max(-26,Math.min(9,slope-7));
-  const altitude=Math.max(25,(p.altitude??1500)*.3048,Number.isFinite(ground)?ground+25:0),target=C.Cartesian3.fromDegrees(p.lon,p.lat,altitude);
+  let {bearing,slope,bank}=stats;
+  let pitch=Math.max(-26,Math.min(9,slope-7));
+  if(tour){
+   const camera=tourCamera(tour,t,p,bearing,pitch);
+   bearing=camera.bearing;pitch=camera.pitch;bank*=1-.82*camera.blend;
+  }
+  const altitude=tour?(Number.isFinite(ground)?ground:0)+Math.max(4,(p.altitude??640)*.3048):Math.max(25,(p.altitude??1500)*.3048,Number.isFinite(ground)?ground+25:0),target=C.Cartesian3.fromDegrees(p.lon,p.lat,altitude);
   const entity=v.entities.getById('plane');if(entity){entity.position=target;entity.show=m!=='cockpit';}
-  v.entities.values.forEach((e:any)=>{if(e.polyline||e.id==='spotted')e.show=m!=='cockpit';});
+  v.entities.values.forEach((e:any)=>{if(e.polyline||e.id==='spotted'||e.id.startsWith('tour-'))e.show=m!=='cockpit';});
   if(m==='cockpit'){v.camera.lookAtTransform(C.Matrix4.IDENTITY);v.camera.setView({destination:target,orientation:{heading:C.Math.toRadians(bearing),pitch:C.Math.toRadians(pitch),roll:C.Math.toRadians(bank)}});}
   else if(m==='follow')v.camera.lookAt(target,new C.HeadingPitchRange(C.Math.toRadians(bearing),C.Math.toRadians(-19),Math.max(280,Math.min(1300,altitude*.75))));
   v.scene.requestRender();
@@ -146,7 +155,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   setImagery('');setTerrain(false);
   // Show the route immediately, including on devices without WebGL.
   const fallback=()=>{if(cancelled)return;viewer.current=null;setGlobe(false);};
-  if(initialMode==='cockpit'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setPlaying(true);
+  if(!tour&&initialMode==='cockpit'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setPlaying(true);
   if(!navigator.onLine)return;
   engine().then(C=>{
    if(cancelled||!host.current)return;
@@ -176,6 +185,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
    let section:any[]=[];
    const line=()=>{if(section.length>1)v.entities.add({show:modeRef.current!=='cockpit',polyline:{positions:section,width:6,material:new C.PolylineOutlineMaterialProperty({color:C.Color.fromCssColorString('#ffdc52'),outlineColor:C.Color.fromCssColorString('#143251'),outlineWidth:2})}});section=[];};
    for(let i=0;i<fixes.length;i++){if(i>0&&fixes[i].time-fixes[i-1].time>180)line();section.push(C.Cartesian3.fromDegrees(fixes[i].lon,fixes[i].lat,Math.max(100,(fixes[i].altitude??1500)*.3048)));}line();
+   if(tour)for(const s of tour.marks)v.entities.add({id:'tour-'+s.index,position:C.Cartesian3.fromDegrees(s.pin.lon,s.pin.lat,0),label:{text:s.label,font:'bold 14px sans-serif',showBackground:true,heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},show:modeRef.current!=='cockpit'});
    const p=sampleTrack(fixes,start)!;v.entities.add({id:'plane',position:C.Cartesian3.fromDegrees(p.lon,p.lat,Math.max(100,(p.altitude??1500)*.3048)),point:{pixelSize:12,color:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#254b43'),outlineWidth:3},label:{text:name,font:'13px sans-serif',pixelOffset:new C.Cartesian2(0,-24),showBackground:true}});
    if(marker){
     v.entities.add({id:'spotted',position:C.Cartesian3.fromDegrees(marker.lon,marker.lat,Math.max(100,(marker.altitude??1500)*.3048)),
@@ -186,6 +196,12 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   }).catch(fallback);
   return()=>{cancelled=true;if(instance&&!instance.isDestroyed())instance.destroy();viewer.current=null;};
  },[fixes]);
+ useEffect(()=>{
+  if(!tour||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  setSpeed(1);
+  const timer=window.setTimeout(()=>{if(timeRef.current===0&&!document.hidden)setPlaying(true);},globe?850:4600);
+  return ()=>clearTimeout(timer);
+ },[tour,globe]);
  useEffect(()=>{modeRef.current=mode;timeRef.current=time;const v=viewer.current;if(!v)return;place(time,mode);if(mode==='map')mapView(v,window.Cesium);},[mode]);
  useEffect(()=>{timeRef.current=time;place(time,modeRef.current);},[time,drift]);
  useEffect(()=>{
@@ -227,6 +243,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
     {(globe||practice)&&<RouteSketch fixes={fixes} p={current} practice={practice} mode={mode} marker={marker} inset/>}
    </>}
    {globe?<MapInfo key={mode} imagery={imagery} terrain={terrain}/>:<span className="sketch-label">Flight sketch</span>}
+   {view&&<span className="tour-stop">{view.label}</span>}
   </div>
   {mode==='cockpit'&&<FlightControls key={resetId} kind={controlKind(typeCode,kind)} push={push} release={release} reset={center}/>}
   <div className="replay-bar">
@@ -235,7 +252,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
     if(playing)center();
     setPlaying(!playing);
    }}>{playing?<Pause fill="currentColor"/>:time>=end?<RotateCcw/>:<Play fill="currentColor"/>}</button>
-   <label className="timeline">{route?'Practice · '+route.name:'Replay · '+fmt(time)}
+   <label className="timeline">{view?view.label:route?'Practice · '+route.name:'Replay · '+fmt(time)}
     <input aria-label="Flight time" type="range" min={0} max={end-start} step="any" value={time-start}
      aria-valuetext={practice?Math.round(time-start)+' seconds':fmt(time)}
      onChange={e=>{center();setPlaying(false);setTime(Math.min(end,start+Number(e.target.value)));}}/>

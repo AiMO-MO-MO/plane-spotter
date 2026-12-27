@@ -25,7 +25,8 @@ if(existsSync('workshop/check-request.mjs')){
  run('workshop/check-request.mjs');
  run('workshop/build.mjs');
  const file='Captain Workshop.html';
- console.log(existsSync(file)&&readFileSync(file).equals(readFileSync('builds/workshop/'+file))
+ const html=path=>readFileSync(path,'utf8').replaceAll('\r\n','\n');
+ console.log(existsSync(file)&&html(file)===html('builds/workshop/'+file)
   ?'Local maker matches.':'Maker built. Review builds/workshop before replacing your local copy.');
 }else console.log('Private maker not installed. Request import not verified.');
 console.log('Prepared one shared app for all passes and '+extra.length+' separate editions. Nothing published.');

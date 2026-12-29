@@ -573,6 +573,7 @@ body:has(.parts-sheet[open]){overflow:hidden}
 
 .grown-link{color:#416282;display:flex;align-items:center;justify-content:center;gap:6px;margin:12px auto 0;background:transparent;border:0;min-height:44px;font:700 14px 'Nunito Sans',sans-serif}
 .grown-sheet{margin:auto;border:2px solid #94b9d1;border-radius:21px;background:white;padding:18px;color:#173e60;width:min(94vw,385px);max-height:93dvh;text-align:left;font:600 16px/1.4 'Nunito Sans',system-ui}
+.grown-sheet>button{width:100%;margin-top:10px}
 .grown-sheet::backdrop{background:#102f50bb}
 .grown-sheet header,.grown-actions,.grown-sheet button{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .grown-sheet h2{font:500 23px/1.12 Fredoka,system-ui}
@@ -1029,16 +1030,29 @@ body:has(.grown-sheet[open]){overflow:hidden}
 /* Keep both actions and the plane within thumb's reach. */
 img.custom-badge{object-fit:contain;clip-path:circle(49%);aspect-ratio:1}
 .gift-mark img.custom-badge{width:auto;height:100%;max-width:100%;margin:auto}
-.boarding>img.custom-badge,.with-replay .gift-replay img.custom-badge{border-radius:50%;border:4px solid #ffc94e;clip-path:none;background:#fff6d6}
+.captain-wings img.custom-badge,.with-replay .gift-replay img.custom-badge{border-radius:50%;border:4px solid #ffc94e;clip-path:none;background:#fff6d6}
+.captain-wings{display:flex;justify-content:center;align-items:center;width:min(42svh,100%,364px);filter:drop-shadow(0 3px 0 #183b5e22)}
+.captain-wings .pilot-badge{width:50%;height:auto;flex:none;position:relative;z-index:1}
+.captain-wing{width:29%;flex:none;margin-right:-4%}
+.captain-wing:last-child{transform:scaleX(-1);margin-right:0;margin-left:-4%}
+.captain-wings:has(svg.pilot-badge) .captain-wing{display:none}
+.captain-wings svg.pilot-badge{width:62%}
+@media(prefers-reduced-motion:no-preference){
+ .captain-wings{animation:pin-wings .45s ease-out}
+ @keyframes pin-wings{from{transform:scale(.84);opacity:.65}70%{transform:scale(1.04)}to{transform:scale(1);opacity:1}}
+}
 .boarding{max-width:435px;align-content:center;min-height:min(96svh,850px)}
 .boarding>.demo-emblem{width:min(24svh,188px);height:auto;display:block}
 .boarding-flight{position:relative;box-shadow:0 6px #b77a1c,0 17px 26px #24568b20}
-.boarding-flight .destination{justify-content:flex-start;gap:15px}
+.boarding .boarding-flight .destination{justify-content:flex-start;gap:15px}
 .boarding-flight .destination svg{width:26%;flex:none}
 .boarding-flight .destination span{letter-spacing:.3px}
 .boarding .boarding-flight button.primary{border-radius:18px;border-width:2px;padding:9px 12px;min-height:58px}
 .boarding .boarding-flight button.primary:active{transform:translateY(3px);box-shadow:0 1px #143958}
 .boarding-flight strong{font-size:clamp(19px,5.8vw,24px);text-wrap:balance}
+.boarding-flight .destination{border-bottom:2px dashed #e7bd65;padding-bottom:9px}
+.boarding-flight .destination span{font-weight:600;letter-spacing:.8px;color:#87511d}
+.boarding-flight:has(.first-stops) .destination{border:0;padding-bottom:0}
 .boarding-home{width:auto;padding-inline:28px}
 .boarding-flight .flight-key{display:block;margin:14px 0 -6px}
 .flight-key summary{display:flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;color:#30516e;font-size:16px;min-height:44px}
@@ -1050,6 +1064,7 @@ img.custom-badge{object-fit:contain;clip-path:circle(49%);aspect-ratio:1}
 .boarding-flight .flight-key button.primary{font-size:20px;min-height:46px}
 .first-stops{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:-3px 0 12px}
 .first-stops span{display:flex;align-items:center;gap:3px;background:#ffebad;color:#5e421e;border-radius:14px;padding:4px 9px;font-size:15px}
+@media(max-height:720px){.captain-wings{width:min(30svh,100%)}}
 .captain-welcome.with-replay{margin-bottom:clamp(15px,2.8svh,25px)}
 .with-replay .gift-replay,.with-replay .captain-emblem{width:clamp(106px,19svh,178px)}
 .with-replay h1 span{color:var(--uniform)}
@@ -1060,10 +1075,12 @@ img.custom-badge{object-fit:contain;clip-path:circle(49%);aspect-ratio:1}
 @media(max-height:520px) and (min-width:600px){
  .boarding{max-width:740px;grid-template-columns:38% 62%;grid-template-rows:1fr auto 1fr;min-height:100svh;gap:0 6px;padding:6px 10px 12px}
  .boarding-flight{grid-area:1/2/4/3;padding:9px;align-self:center}
- .boarding>.demo-emblem,.boarding>.pilot-badge{width:min(37svh,174px);align-self:end}
+ .boarding>.demo-emblem{width:min(37svh,174px);align-self:end}
+ .captain-wings{width:min(74svh,100%);align-self:end}
  .boarding h1{font-size:clamp(22px,5.5svh,30px)}
  .boarding-home{margin-top:0;align-self:start}
  .boarding-flight .destination svg{width:15%}
+ .boarding .boarding-flight .destination{padding-bottom:0;border:0}
  .boarding .boarding-flight img{height:clamp(92px,40svh,195px)}
  .boarding .boarding-flight:has(.flight-key,.first-stops) img{height:26svh}
  .boarding-flight strong{margin:6px auto 8px}
@@ -1075,15 +1092,57 @@ img.custom-badge{object-fit:contain;clip-path:circle(49%);aspect-ratio:1}
 .guide-cue{display:flex;align-items:center;gap:7px;top:46px}
 .guide-cue svg{width:20px;height:20px;stroke-width:2.6}
 .flight-arrival{grid-area:steer;background:linear-gradient(#335c80,#173554);border:2px solid #183858;box-shadow:inset 0 2px #7597b5,0 3px #102943;border-radius:23px;text-align:center;padding:15px 12px 18px;font:600 clamp(19px,4vw,26px)/1.18 Fredoka,system-ui;color:white;display:grid;align-content:center;gap:12px}
-.flight-arrival strong{font-weight:600}
+.flight-arrival strong{font-weight:600;overflow-wrap:anywhere}
 .flight-arrival>div{display:flex;justify-content:center;gap:10px}
 .flight-arrival button{display:flex;justify-content:center;align-items:center;gap:6px;flex:1;min-width:0;max-width:235px;font:600 clamp(17px,4vw,21px)/1.15 Fredoka,system-ui;min-height:58px;border:2px solid #dfab3b;border-radius:18px;background:linear-gradient(#ffec9e,#f9ce51);box-shadow:inset 0 2px white,0 3px #b57718;color:#193552;touch-action:manipulation}
 .flight-arrival button+button{background:#f4faff;border-color:#b0d9ff;box-shadow:0 3px #6396c5}
 .flight-arrival button:active{transform:translateY(2px);box-shadow:none}
 .flight-arrival button svg{flex-shrink:0;width:21px;stroke-width:2.6}
+.flight-arrival .landing-card{width:100%;max-width:480px;justify-self:center;text-align:left;justify-content:space-between;gap:12px;background:#fff9df;padding:6px 13px 6px 6px}
+.landing-card img{width:30%;max-width:102px;height:58px;background:#dff1fd;object-fit:contain;border-radius:12px}
+.landing-card span{flex:1;overflow-wrap:anywhere}
+.landing-card small{display:block;color:#855119;font-size:15px}
+.first-card-header{width:min(100%,570px);margin:0 auto 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;color:#193552;font:600 clamp(20px,5vw,26px)/1.08 Fredoka,system-ui;text-align:center}
+.first-card-header button{display:flex;align-items:center;gap:5px;min-height:48px;padding:4px 10px;font:600 18px Fredoka,system-ui;background:white;border:2px solid #95bad7;box-shadow:0 3px #95bad7;border-radius:16px;color:#193552}
+@media(prefers-reduced-motion:no-preference){
+ .landing-card{animation:land-card .35s ease-out}
+ @keyframes land-card{from{transform:translateY(10px);opacity:.5}}
+}
 @media(max-height:500px) and (orientation:landscape){
  .flight-adventure .replay:has(.flight-arrival){grid-template-columns:minmax(0,1fr) clamp(184px,27vw,260px);grid-template-rows:auto minmax(150px,1fr);grid-template-areas:"top top" "sky steer"}
  .flight-arrival{font-size:19px;padding:6px;gap:8px}
  .flight-arrival>div{flex-direction:column}
  .flight-arrival button{min-height:48px;max-width:none}
+ .flight-arrival .landing-card{font-size:16px;gap:4px;padding:5px}
+ .landing-card img{height:45px}
+ .landing-card small{font-size:13px}
+ .flight-arrival .landing-card svg{display:none}
+}
+@media(max-height:365px) and (orientation:landscape){
+ .flight-arrival{font-size:16px;gap:5px}
+ .flight-arrival>div{flex-direction:row;gap:4px}
+ .flight-arrival>div button{font-size:15px;padding:5px}
+ .flight-arrival>div svg{display:none}
+}
+
+.parts-board header .motor-button {
+ margin-left:auto;background:#dbeeff;color:#164469;border:2px solid #a3c9e1;
+ font:500 13px/1 Fredoka,system-ui;align-content:center;gap:1px;width:55px;
+}
+.parts-board .span-game .parts-tabs {grid-template-columns:1fr 1fr;gap:9px}
+.span-game .parts-tabs button {display:flex;align-items:center;justify-content:center;gap:8px}
+.parts-board .part-switch button {min-width:0;gap:4px;font-size:clamp(14px,4.2vw,18px);padding:2px}
+.span-game svg[role=img] {max-height:36dvh}
+@media(orientation:landscape) and (max-height:510px) and (min-width:580px) {
+ .parts-sheet:has(.span-game) {width:720px}
+ .span-game {display:grid;grid-template-columns:1.1fr 1fr;gap:6px}
+ .span-game svg[role=img] {grid-row:span 2;max-height:50dvh}
+ .span-game .parts-tabs {margin:0}
+}
+.jet-explorer .cabin-art { aspect-ratio:340/212 }
+@media(prefers-reduced-motion:no-preference) {
+ .cabin-art .cargo-slide { animation:load-crate .9s ease-out both }
+ .cabin-art .ramp-drop { transform-origin:248px 154px;animation:drop-ramp .72s ease-out both }
+ @keyframes load-crate {from{transform:translate(106px,13px)}to{transform:translate(0,0)}}
+ @keyframes drop-ramp {from{transform:rotate(-54deg)}to{transform:rotate(0deg)}}
 }

@@ -1,11 +1,12 @@
 import {CompactEncrypt,importJWK} from 'jose';
 import recipient from './request-public.json';
 import {validName} from './gifts';
+import {published} from './gift-address.mjs';
 import {labels} from './family-trip';
 
 export type Place={label:string;address:string};
 export type RequestData={v:1;name:string;id:string;pilot:string;aircraft:string;places:Place[];photo:string;pilotAI?:true;pilotPhoto?:string;key:string;route:number};
-export const requestURL='https://aimo-mo-mo.github.io/plane-spotter/request/';
+export const requestURL=published.request;
 export function checkRequest(r:RequestData){
  if(!r||r.v!==1||typeof r.name!=='string'||!validName(r.name)||typeof r.id!=='string'||!/^([a-f0-9]{16})$/.test(r.id)
   ||typeof r.pilot!=='string'||!/^[0-4][0-4][0-3][0-3][01]$/.test(r.pilot)||!Number.isInteger(r.route)||r.route<0||r.route>6

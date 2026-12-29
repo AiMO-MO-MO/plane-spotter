@@ -1,6 +1,7 @@
 import edition,{gift,preview} from './current-edition';
 import {routeKey,savedRouteKey} from './pass-route';
 import {collectPlanes,type Sighting} from './collection';
+import {packAlbum,unpackAlbum} from './album-transfer';
 
 // One album in this browser's storage. Wait for commit (including quota checks)
 // before showing Saved. Never fall through to a network save on error.
@@ -12,7 +13,7 @@ async function open(){
   request.onerror=()=>reject(request.error);
  });
 }
-async function cards(change?:Sighting|string|true){
+async function cards(change?:Sighting|string|true|Sighting[]){
  const db=await open();
  try{
   return await new Promise<Sighting[]>((resolve,reject)=>{
@@ -23,6 +24,16 @@ async function cards(change?:Sighting|string|true){
    function list(){const all=store.getAll();all.onsuccess=()=>{rows=all.result;};}
    if(!change){list();return;}
    if(change===true){store.clear();return;}
+   if(Array.isArray(change)){
+    // One transaction. Never overwrite an existing record, including one
+    // whose photo a parent removed after this backup was made.
+    const keys=store.getAllKeys();
+    keys.onsuccess=()=>{
+     const existing=new Set(keys.result);
+     for(const row of change)if(!existing.has(row.id)){store.add(row);rows.push(row);}
+    };
+    return;
+   }
    const get=store.get(typeof change==='string'?change:change.id);
    get.onsuccess=()=>{
     if(typeof change==='string'){
@@ -45,7 +56,8 @@ async function verifier(pin:string,salt:string){
 }
 
 export function canForgetRoute(){return !!(!preview&&gift?.tour&&savedRouteKey(gift.id));}
-export async function deviceParent(options?:{action:'setup'|'remove'|'clear'|'forget';id?:string;pin:string}){
+export function canTransfer(){return !!gift&&!preview;}
+export async function deviceParent(options?:{action:'setup'|'remove'|'clear'|'forget'|'backup'|'restore';id?:string;pin:string;code?:string;file?:Blob}){
  const key=edition.id+'-device-parent';
  const record=JSON.parse(localStorage.getItem(key)||'null');
  const reply=(status:number,value:object={})=>Response.json(value,{status});
@@ -64,6 +76,26 @@ export async function deviceParent(options?:{action:'setup'|'remove'|'clear'|'fo
   const tries=(record.tries||0)+1;
   localStorage.setItem(key,JSON.stringify({...record,tries:tries%5,until:tries>=5?Date.now()+300000:0}));
   return reply(403);
+ }
+ if(action==='backup'||action==='restore'){
+  if(!canTransfer()||!gift||!options.code)return reply(400);
+  const favorites=edition.id+'-device-hearts';
+  const hearts=JSON.parse(localStorage.getItem(favorites)||'[]') as string[];
+  localStorage.setItem(key,JSON.stringify({salt:record.salt,check:record.check}));
+  if(action==='backup'){
+   const rows=await cards();
+   if(!rows.length&&!hearts.length)return reply(404);
+   try{return new Response(await packAlbum(gift.id,options.code,{rows,hearts}));}
+   catch(e){if(e instanceof Error&&e.message==='Size')return reply(413);throw e;}
+  }
+  if(!options.file)return reply(400);
+  const incoming=await unpackAlbum(gift.id,options.code,options.file).catch(()=>null);
+  if(!incoming)return reply(422);
+  const added=await cards(incoming.rows);
+  const merged=[...new Set([...hearts,...incoming.hearts])];
+  try{localStorage.setItem(favorites,JSON.stringify(merged));}
+  catch{return reply(200,{added:added.length,retryHearts:true});}
+  return reply(200,{added:added.length});
  }
  if(action==='clear'){
   await cards(true);

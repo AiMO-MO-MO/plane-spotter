@@ -1,6 +1,7 @@
 // Existing v1 passes stay valid. Optional signed badge follows the route.
 // Never parse a link as a remote image URL or as raw markup.
-export const giftBase='https://aimo-mo-mo.github.io/plane-spotter/';
+import {published} from './gift-address.mjs';
+export const giftBase=published.base;
 // Numeric slots are printed on previously issued passes. Append, never reorder.
 export const routeNames=['Lake Travis','Golden Gate','Grand Canyon','Austin skyline','Oʻahu','Lake Georgetown','Galveston'];
 export const skin=['#ffe0c0','#f6bb8a','#cf8651','#985334','#603327'];
@@ -54,7 +55,7 @@ export function giftLink(g:Gift,preview=false){
 export function readPass(input:string,allowed:Set<string>){
  try{
   const url=new URL(input.trim());
-  if(url.origin+url.pathname!==giftBase||!url.hash.startsWith('#g='))return null;
+  if(!published.accepts(url)||!url.hash.startsWith('#g='))return null;
   return parseGift(url.hash.slice(3).split('!')[0],allowed);
  }catch{return null;}
 }

@@ -26,6 +26,7 @@ if(existsSync('workshop/check-request.mjs')){
  run(tsc,'-p','workshop');
  run('workshop/check-request.mjs');
  if(existsSync('workshop/check-review.mjs'))run('workshop/check-review.mjs');
+ if(existsSync('workshop/check-desk.mjs'))run('workshop/check-desk.mjs');
  run('workshop/build.mjs');
  if(existsSync('workshop/check-pilot.mjs'))run('workshop/check-pilot.mjs');
  const file='Captain Workshop.html';

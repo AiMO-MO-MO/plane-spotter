@@ -1026,3 +1026,7 @@ body:has(.grown-sheet[open]){overflow:hidden}
 
 /* A focused overlay must not scroll the whole windscreen. */
 .flight-window{overflow:clip}
+
+.grown-sheet input.transfer-code,.grown-sheet input.transfer-file{font:600 16px system-ui;letter-spacing:normal;min-width:0}
+.grown-sheet .transfer-code[readonly]{font-family:monospace;user-select:all}
+.grown-sheet .album-save{display:flex;justify-content:center;align-items:center;gap:8px;min-height:48px;margin-top:12px;background:#164264;color:#fff;border-radius:12px;text-decoration:none}

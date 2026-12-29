@@ -18,6 +18,12 @@ Finishing the last flight or choosing **Home** takes you to the four activities 
 
 Anyone with the link can see its nickname, illustrated pilot, scenic destination and starter cards. Gift links are portable settings, with no accounts, private access controls or link revocation. They do not contain saved photos or sightings. Each gift has a separate local album ID, and a fresh browser starts with the starter cards.
 
+## Moving a gift to another phone
+
+Before switching devices, open the personalized gift in the browser or Home Screen app that holds the photos. Go to **Our cards → Grown-ups → Back up album**. Keep the encrypted file and its transfer code separately. Open the same gift on the new phone and use **Restore** in Grown-ups. Restore adds missing sightings and favorites, skipping existing sightings. Deleted sightings can return from an older backup.
+
+The file is limited to 32 MiB. It does not include a parent PIN or family flight key. Keep the original pass. There is no automatic cloud copy, and the maker cannot recover an album from a lost device without a backup and code.
+
 ## Parent requests
 
 [Plan a first flight](https://aimo-mo-mo.github.io/plane-spotter/request/) is for parents and guardians arranging a gift with the maker. A nickname is enough. Photos and places are optional. Tap a photo to suggest a hair or skin color, then confirm the swatch. By default the picture stays on the device. Choose **Include photo on boarding pass only** for a printed portrait and a cartoon in the app. Or choose **Make a custom AI pilot** to let the maker send a resized reference to OpenAI through Codex at review time. Anyone with the AI gift link or pass can see the approved illustration. The link never includes the reference photo. The form creates an encrypted attachment in the browser. Send it directly to the maker using Share or attach the downloaded text file. The website has no submissions inbox. The maker can read the attachment.

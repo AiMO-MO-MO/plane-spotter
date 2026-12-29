@@ -3,6 +3,35 @@ import assert from 'node:assert/strict';
 import {createRadarFeed} from '../lib/radar-feed.mjs';
 const area={lat:36.1337,lon:-86.6824};
 const plane={hex:'a34567',lat:36.14,lon:-86.68,alt_baro:5300,seen_pos:.3,t:'C172'};
+test('partial radio messages do not hide a valid position or become a new fix',async()=>{
+ const now=Date.now();
+ const feed=ac=>createRadarFeed(async()=>Response.json({now,ac}),()=>now);
+ for(const bad of [{seen_pos:0,lat:null},{seen_pos:0,lon:-182},{seen_pos:-3},{seen_pos:null},{seen_pos:'0'}]){
+  const row={...plane,...bad};
+  assert.equal(await feed([row]).scan(area),null);
+  assert.equal((await feed([row,plane]).scan(area)).contacts[0].positionAt,now/1000-.3);
+ }
+ assert.equal((await feed([{...plane,seen_pos:undefined,seen:4}]).scan(area)).contacts[0].positionAt,now/1000-4);
+});
+test('no query for invalid GPS and a backgrounded tab cancels the actual fetch',async()=>{
+ let signal,done;
+ const reader=createRadarFeed((url,opts)=>{signal=opts.signal;return new Promise(resolve=>done=resolve);});
+ for(const bad of [null,{lat:0,lon:181},{lat:NaN,lon:0}])assert.equal(await reader.scan(bad),null);
+ assert.equal(signal,undefined);
+ const pending=reader.scan(area);
+ reader.forget();assert.equal(signal.aborted,true);
+ done(new Response('',{status:429,headers:{'Retry-After':'86400'}}));
+ assert.equal(await pending,null);
+ assert.ok(reader.wait()<=11);
+});
+test('a lagging response cannot bring a landed aircraft back to radar',async()=>{
+ let now=Date.now(),server=now,ac=[{...plane,alt_baro:'ground'}];
+ const feed=createRadarFeed(async()=>Response.json({now:server,ac}),()=>now);
+ assert.deepEqual((await feed.scan(area)).contacts,[]);
+ now+=11000;server-=1000;ac=[plane];
+ assert.equal(await feed.scan(area),null);
+ assert.deepEqual(feed.recent(area).contacts,[]);
+});
 test('one rounded area request serves radar and a quick photo, no coordinates in storage or guided requests',async()=>{
  const calls=[],storage=new Map();
  const timer={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)};

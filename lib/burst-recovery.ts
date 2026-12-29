@@ -1,4 +1,4 @@
-import {candidate,isolatedCore} from './field-detector';
+import {candidate,isolatedCore,hazeCore} from './field-detector';
 import {shift} from './field-landmarks';
 import {stabilize,type Sample} from './field-analysis';
 import {analyzeBurst,type BurstFrame} from './burst-motion';
@@ -9,6 +9,7 @@ import type {Speck} from './distant';
 // luminance patch while the camera is open, then discard it.
 export function burstSampler(){
  const samples:Sample[]=[];
+ const gaps=new Map<number,Speck>();
  let prev:Uint8Array|undefined;
  function measure(ms:number,direction:Direction){
   return (data:Uint8ClampedArray,w:number,h:number,side:number,current?:Speck)=>{
@@ -29,10 +30,35 @@ export function burstSampler(){
    for(let i=0,j=0;i<gray.length;i++,j+=4)gray[i]=(data[j]+2*data[j+1]+data[j+2])>>2;
    const move=prev&&shift(prev,gray,w,h);
    prev=gray;
-   samples.push({ms,direction,current,trial:trial??isolatedCore(gray,w,h,side),offset:move?{dx:move.dx/side,dy:move.dy/side}:undefined});
+   const point=trial??isolatedCore(gray,w,h,side);
+   const anchor=samples[0]?.trial;
+   if(!point&&anchor&&samples.length<4){
+    const weak=hazeCore(gray,w,h,side,anchor);
+    if(weak)gaps.set(samples.length,weak);
+   }
+   samples.push({ms,direction,current,trial:point,offset:move?{dx:move.dx/side,dy:move.dy/side}:undefined});
   };
  }
- return {measure,finish(){prev=undefined;return samples;}};
+ return {measure,finish(){prev=undefined;bridgeHaze(samples,gaps);gaps.clear();return samples;}};
+}
+
+// Permit a weak measurement only between independent sightings, never as
+// a guessed point, a new target, or a substitute for the saved shutter.
+export function bridgeHaze(samples:Sample[],gaps:Map<number,Speck>){
+ if(!gaps.size)return;
+ const anchors=samples.filter(s=>s.trial);
+ if(anchors.length<3)return;
+ for(const [i,dot] of gaps){
+  const s=samples[i];
+  if(!s||s.trial)continue;
+  const a=anchors.findLast(other=>other.ms<s.ms);
+  const b=anchors.find(other=>other.ms>s.ms);
+  if(!a?.trial||!b?.trial)continue;
+  const f=(s.ms-a.ms)/(b.ms-a.ms);
+  const dx=dot.right-a.trial.right-f*(b.trial.right-a.trial.right);
+  const dy=dot.up-a.trial.up-f*(b.trial.up-a.trial.up);
+  if(f>0&&f<1&&Math.hypot(dx,dy)<=.004)s.trial=dot;
+ }
 }
 
 export function recoverMotion(samples:Sample[],start:number){

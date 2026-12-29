@@ -14,6 +14,7 @@ export function splitStops(stops:Stop[]):Stop[][]{
  for(const [i,s] of stops.entries()){
   if(!s||!labels.includes(s.label)||!validPoint(s.lat,s.lon))throw Error('Check each map pin.');
   if(i){
+   // v1 passes use the starting latitude. Changing it can invalidate an issued route.
    const p=stops[i-1],m=unit*Math.hypot(s.lat-p.lat,(s.lon-p.lon)*Math.cos(rad*p.lat));
    if(m<350)throw Error('Stops '+i+' and '+(i+1)+' are too close. Choose pins at least 350 m apart.');
    if(m>140000)chapters.push([]);
@@ -104,7 +105,10 @@ function localTour(stops:Stop[]){
   if(i){
    const dt=(d-meters[i-1])/(18+37*up+32*up*high);
    const angle=Math.abs((h-fixes[i-1].heading!+540)%360-180);
-   const speed=1+Math.min(95,6+total/1800)*smooth((near-230)/1250);
+   // Long rural legs can dwarf the actual flyby. Compress only high cruise,
+   // leaving the runway, last approach and time by each house unchanged.
+   const cruise=smooth((near-1700)/2600)*smooth((total-36000)/85000);
+   const speed=1+Math.min(95,6+total/1800)*(1+.65*cruise)*smooth((near-230)/1250);
    seconds+=Math.max(.001,dt);
    elapsed+=Math.max(.001,angle/18,dt/speed,dt*(1-smooth(near/570)),dt*.21*(1-smooth(Math.min(d,left)/800)));
   }
@@ -117,8 +121,14 @@ function localTour(stops:Stop[]){
 type Chapter=ReturnType<typeof localTour>;
 export type Tour=Chapter&{chapters?:Chapter[]};
 export function tourTime(tour:Tour,t:number){
- const i=tour.clock.findIndex(c=>c>=t);
- if(i<0)return tour.fixes.at(-1)!.time;
+ // Find the bracketing fixes without walking thousands of samples every frame.
+ let i=0,end=tour.clock.length;
+ while(i<end){
+  const mid=(i+end)>>>1;
+  if(tour.clock[mid]<t)i=mid+1;
+  else end=mid;
+ }
+ if(i===tour.clock.length)return tour.fixes.at(-1)!.time;
  if(!i)return 0;
  const w=(t-tour.clock[i-1])/(tour.clock[i]-tour.clock[i-1]);
  return tour.fixes[i-1].time*(1-w)+tour.fixes[i].time*w;

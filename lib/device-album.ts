@@ -1,4 +1,5 @@
-import edition from './current-edition';
+import edition,{gift,preview} from './current-edition';
+import {routeKey,savedRouteKey} from './pass-route';
 import {collectPlanes,type Sighting} from './collection';
 
 // One album in this browser's storage. Wait for commit (including quota checks)
@@ -11,7 +12,7 @@ async function open(){
   request.onerror=()=>reject(request.error);
  });
 }
-async function cards(change?:Sighting|string){
+async function cards(change?:Sighting|string|true){
  const db=await open();
  try{
   return await new Promise<Sighting[]>((resolve,reject)=>{
@@ -21,6 +22,7 @@ async function cards(change?:Sighting|string){
    tx.onabort=()=>reject(tx.error||Error('Could not update cards'));
    function list(){const all=store.getAll();all.onsuccess=()=>{rows=all.result;};}
    if(!change){list();return;}
+   if(change===true){store.clear();return;}
    const get=store.get(typeof change==='string'?change:change.id);
    get.onsuccess=()=>{
     if(typeof change==='string'){
@@ -42,7 +44,8 @@ async function verifier(pin:string,salt:string){
  return btoa(String.fromCharCode(...new Uint8Array(bits)));
 }
 
-export async function deviceParent(options?:{action:'setup'|'remove';id?:string;pin:string}){
+export function canForgetRoute(){return !!(!preview&&gift?.tour&&savedRouteKey(gift.id));}
+export async function deviceParent(options?:{action:'setup'|'remove'|'clear'|'forget';id?:string;pin:string}){
  const key=edition.id+'-device-parent';
  const record=JSON.parse(localStorage.getItem(key)||'null');
  const reply=(status:number,value:object={})=>Response.json(value,{status});
@@ -62,8 +65,13 @@ export async function deviceParent(options?:{action:'setup'|'remove';id?:string;
   localStorage.setItem(key,JSON.stringify({...record,tries:tries%5,until:tries>=5?Date.now()+300000:0}));
   return reply(403);
  }
- if(action!=='remove'||!id)return reply(400);
- await cards(id);
+ if(action==='clear'){
+  await cards(true);
+  localStorage.removeItem(edition.id+'-device-hearts');
+ }else if(action==='forget'&&gift&&canForgetRoute()){
+  localStorage.removeItem(routeKey(gift.id));
+ }else if(action==='remove'&&id)await cards(id);
+ else return reply(400);
  localStorage.setItem(key,JSON.stringify({salt:record.salt,check:record.check}));
  return reply(200,{removed:id});
 }

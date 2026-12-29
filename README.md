@@ -30,7 +30,7 @@ The public key in this project is tied to this particular maker. Forks must supp
 
 - **Spot a plane** compares photos on the device. The first comparison may download a large vision model. A recent sighting can use time, direction, motion and nearby flights. Older imports rely mostly on the picture. Tiny or blurry aircraft can be misidentified.
 - **What’s flying?** uses AvioADSB directly. Availability and rate limits vary. A current position can guide a camera search on a supported phone. Stand still with a grown-up while looking around.
-- **Our cards** keeps photos, aircraft details, time, an approximate spotting area when available, and any captured flight points in browser storage. There is no account, server album, analytics SDK or background location service. Clearing the site's data can erase the collection. The optional PIN helps prevent accidental photo removal.
+- **Our cards** keeps photos, aircraft details, time, an approximate spotting area when available, and any captured flight points in browser storage. There is no account, server album, analytics SDK or background location service. Clearing the site's data can erase the collection. The optional PIN helps prevent accidental photo removal. Under Our cards, adults can use Grown-ups to clear sightings, photos, tracks and favorites in just the current album. Forget family flight key locks its route on the next visit in this browser. Keep a separate copy of the key first. Other browsers and issued links are unaffected.
 - **Explore planes** includes interactive aircraft parts, a Central Texas airport guide and practice flights. A practice flight is fictional. Aircraft positions and identifications are for learning only.
 
 ## Network and credits
@@ -39,9 +39,11 @@ Plane spotting photos are processed locally. The browser contacts GitHub Pages f
 
 The public demo replays observed points from the device or offers practice flights. There is no shared historical flight database. The optional OpenSky history lookup is excluded from the default bundle. Only set `licensedOpenSky` to true in an edition with a [written agreement for operational use](https://opensky-network.org/about/terms-of-use). Requests may fail when a provider blocks browser access.
 
-The app uses CesiumJS for flight views with Esri imagery, OpenStreetMap and Re:Earth terrain. Maps request visible areas. Browser libraries and model files come from jsDelivr, esm.sh and Hugging Face. Online services receive normal network information such as the IP address.
+The app uses CesiumJS for flight views with Esri imagery, OpenStreetMap and Re:Earth terrain. Maps request visible areas. The app's referrer policy permits the HTTPS host only, without page paths, search terms or pass details. The parent form remains separate. Browser libraries and model files come from jsDelivr, esm.sh and Hugging Face. Online services receive normal network information such as the IP address.
 
 The [aircraft photo list](https://aimo-mo-mo.github.io/plane-spotter/?credits) includes photographer, license and source for the resized images. The additional Devil Dog photograph is by [Alan Wilson](https://commons.wikimedia.org/wiki/File:North_American_B-25J_Mitchell_%E2%80%983%E2%80%99_%E2%80%9CDevil_dog%E2%80%9D_(N9643C)_(49405449562).jpg) under [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). See static/fonts for the font licenses.
+
+[Read the latest gift sprint results and distribution notes](GIFT-REVIEW.md).
 
 ## Development
 

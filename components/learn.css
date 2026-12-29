@@ -1,0 +1,21 @@
+.parts-board header .motor-button {
+ margin-left:auto;background:#dbeeff;color:#164469;border:2px solid #a3c9e1;
+ font:500 13px/1 Fredoka,system-ui;align-content:center;gap:1px;width:55px;
+}
+.parts-board .span-game .parts-tabs {grid-template-columns:1fr 1fr;gap:9px}
+.span-game .parts-tabs button {display:flex;align-items:center;justify-content:center;gap:8px}
+.parts-board .part-switch button {min-width:0;gap:4px;font-size:clamp(14px,4.2vw,18px);padding:2px}
+.span-game svg[role=img] {max-height:36dvh}
+@media(orientation:landscape) and (max-height:510px) and (min-width:580px) {
+ .parts-sheet:has(.span-game) {width:720px}
+ .span-game {display:grid;grid-template-columns:1.1fr 1fr;gap:6px}
+ .span-game svg[role=img] {grid-row:span 2;max-height:50dvh}
+ .span-game .parts-tabs {margin:0}
+}
+.jet-explorer .cabin-art { aspect-ratio:340/212 }
+@media(prefers-reduced-motion:no-preference) {
+ .cabin-art .cargo-slide { animation:load-crate .9s ease-out both }
+ .cabin-art .ramp-drop { transform-origin:248px 154px;animation:drop-ramp .72s ease-out both }
+ @keyframes load-crate {from{transform:translate(106px,13px)}to{transform:translate(0,0)}}
+ @keyframes drop-ramp {from{transform:rotate(-54deg)}to{transform:rotate(0deg)}}
+}

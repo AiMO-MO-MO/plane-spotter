@@ -16,6 +16,10 @@ Start with one open question. Test it against the last working version, keep the
 
 ## Decision log
 
+- A new 18-sequence evaluation localized aircraft on four of five frames in 2 of 8 clips, previously 1 of 8. One bird clip still had a repeated candidate. Next collection should pair camera, direction and independently recorded tracks. Treat these 18 sequences as development data.
+- The delivery rehearsal used three AI pilots, fictional cartoon references, four public pins and a clean first launch. On a real iPhone check the QR at actual print size, the saved Home Screen icon, sound after a tap, camera restart and permission prompts. No phones were connected for this review.
+- See [gift review](GIFT-REVIEW.md) for distribution and attribution checks.
+
 [First product sprint results](SPRINT.md) · Twelve checks, three fictional pilots and remaining field questions.
 
 - **Distant images** · The earlier comparison used multiple sizes of held-out images. The 40-window motion exercise reused two flights with simulated phone angles. Neither establishes real-world identification accuracy. Collect independent public-airport cases before adjusting the confidence threshold again.

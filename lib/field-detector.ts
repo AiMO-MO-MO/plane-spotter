@@ -138,6 +138,56 @@ function localDot(data:Uint8ClampedArray,w:number,h:number,side:number):Speck|nu
 }
 
 export type FieldDot=Speck & {reflection?:boolean;isolated?:boolean};
+
+// Distant shadows and sunlit wings can both disappear against a hazy
+// sky. Compare a compact patch with its own ring, in either polarity.
+// A position here is usable only across a burst with matching radar motion.
+export function hazeCore(gray:Uint8Array,w:number,h:number,side:number,anchor:Speck):FieldDot|undefined{
+ if(side<1000||w<100||h<100||gray.length!==w*h)return;
+ // Only search near a previously detected dot. Never initiate a track.
+ const r=10,rw=r*w,cx=Math.round(w/2+anchor.right*side),cy=Math.round(h/2-anchor.up*side);
+ const extent=Math.min(Math.floor(side*.04),cx-r-1,cy-r-1,w-cx-r-1,h-cy-r-1);
+ let best=0,rival=0,index=0,bg=0,sign=1,trials=0;
+ // Check every 2x2 block so the result does not depend on pixel parity.
+ for(let y=cy-extent;y<cy+extent;y++)for(let x=cx-extent;x<cx+extent;x++){
+  const i=y*w+x;
+  const center=(gray[i]+gray[i+1]+gray[i+w]+gray[i+w+1])*.25;
+  const a=gray[i-r],b=gray[i+r],c=gray[i-rw],d=gray[i+rw];
+  if(!(Math.min(a,b,c,d)-center>=12||center-Math.max(a,b,c,d)>=12))continue;
+  if(++trials>1800)return;
+  let total=0,square=0;
+  for(let j=-r;j<r;j+=2){
+   const u=gray[i-rw+j],v=gray[i+rw+j],s=gray[i-r+w*j],t=gray[i+r+w*j];
+   total+=u+v+s+t;square+=u*u+v*v+s*s+t*t;
+  }
+  const mean=total/40,noise=Math.sqrt(Math.max(0,square/40-mean*mean));
+  if(mean<75||mean>245||noise>9)continue;
+  const score=Math.abs(mean-center)/(2+noise);
+  if(score<4.2)continue;
+  const apart=index&&(Math.abs(index%w-x)>r||Math.abs(Math.floor(index/w)-y)>r);
+  if(score>best){
+   if(apart)rival=Math.max(best,rival);
+   best=score;index=i;bg=mean;sign=Math.sign(mean-center);
+  }else if(apart)rival=Math.max(score,rival);
+ }
+ if(!index||rival>best*.72)return;
+ const peak=sign*(bg-(gray[index]+gray[index+1]+gray[index+w]+gray[index+w+1])*.25);
+ if(peak<18)return;
+ let n=0,sx=0,sy=0,total=0,l=r,t=r,right=-r,bottom=-r;
+ const cutoff=Math.max(10,peak*.45);
+ for(let y=1-r;y<r;y++)for(let x=1-r;x<r;x++){
+  const k=index+y*w+x,v=sign*(bg-gray[k]);
+  if(v<cutoff)continue;
+  const neighbor=sign>0?Math.min(gray[k-1],gray[k+1],gray[k-w],gray[k+w]):Math.max(gray[k-1],gray[k+1],gray[k-w],gray[k+w]);
+  if(sign*(bg-neighbor)<cutoff)continue;
+  l=Math.min(l,x);right=Math.max(right,x);t=Math.min(t,y);bottom=Math.max(bottom,y);
+  sx+=x*v;sy+=y*v;total+=v;n++;
+ }
+ const width=right-l+1,height=bottom-t+1,span=Math.max(width,height);
+ if(n<4||n>100||width<2||height<2||span>15||width*height>n*3||total<85)return;
+ return {right:(index%w+.5+sx/total-w/2)/side,up:(h/2-Math.floor(index/w)-.5-sy/total)/side,
+  pixels:n,span:span/side,faint:true,isolated:true};
+}
 export function candidate(rgb:Uint8ClampedArray,w:number,h:number,longSide:number):FieldDot|null{
  return silhouette(rgb,w,h,longSide)??localDot(rgb,w,h,longSide)??reflectedDot(rgb,w,h,longSide)??cloudDot(rgb,w,h,longSide);
 }

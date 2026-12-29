@@ -1,6 +1,7 @@
 "use client";
 import {useState} from 'react';
 import Airframe from './airframe';
+import CabinArt,{cabinFor} from './cabin-art';
 import Dashboard from './dashboard';
 import {FlightPlay} from './flight-play';
 import {cockpitLessons} from '../lib/flight-lessons';
@@ -145,22 +146,23 @@ export function Wings({model:p,active,pick}:Props){
 
 export function AircraftExplorer({model,tour}:{model:GuidePlane;tour?:ReturnType<typeof jetTour>}){
  const [view,change]=useState(0),[active,pick]=useState(0);
- const views=tour?['Outside','Inside','Wings','Fly']:['Outside','Inside','Fly'];
+ const cabin=cabinFor(model.code),showCabin=cabin&&view===1;
+ const views=tour?['Outside','Inside','Wings','Fly']:cabin?['Outside','Cabin','Dials','Fly']:['Outside','Dials','Fly'];
  const flying=view===views.length-1;
- const icons=tour?[PlaneTakeoff,Armchair,Plane,Gamepad2]:[model.rotors?Helicopter:PlaneTakeoff,Gauge,Gamepad2];
- const parts=tour?tour.views[view]:view===0?partLessons(model):cockpitLessons(model);
- const symbols=tour?keys[view]:view===0?
+ const icons=tour?[PlaneTakeoff,Armchair,Plane,Gamepad2]:[model.rotors?Helicopter:PlaneTakeoff,...(cabin?[cabin.kind==='cargo'?Briefcase:Armchair]:[]),Gauge,Gamepad2];
+ const parts=tour?tour.views[view]:showCabin?cabin.parts:view===0?partLessons(model):cockpitLessons(model);
+ const symbols=tour?keys[view]:showCabin?cabin.parts.map(p=>p[2]):view===0?
   (model.rotors?[Fan,MoveHorizontal,PanelsTopLeft,model.rotors===2?DoorOpen:ArrowLeftRight]:[model.power==='Jet'?Wind:Fan,MoveHorizontal,Flag,PanelsTopLeft]):
   [Gauge,Mountain,MoveVertical,Footprints];
  const props={model,active,pick};
  return <section className="jet-explorer">
-  <div className={'jet-views'+(tour?' four-views':'')} role="group" aria-label="Choose a view">
+  <div className={'jet-views'+(views.length===4?' four-views':'')} role="group" aria-label="Choose a view">
    {views.map((name,i)=>{const Icon=icons[i];return <button key={name} aria-pressed={i===view} onClick={()=>{change(i);pick(0);}}><Icon size={23}/>{name}</button>;})}
   </div>
   {flying?<FlightPlay model={model}/>:<>
    {tour?<svg viewBox="0 0 340 212" className="airframe" role="img" aria-label={model.name+' · '+views[view]+' · '+parts[active][0]} stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     {view===0?<Outside {...props}/>:view===1?<Cabin row={tour.row} active={active} pick={pick}/>:<Wings {...props}/>}
-   </svg>:view===0?<Airframe {...props}/>:<Dashboard {...props}/>}
+   </svg>:showCabin?<CabinArt code={model.code} cabin={cabin} active={active} pick={pick}/>:view===0?<Airframe {...props}/>:<Dashboard {...props}/>}
    <div className="parts-tabs" role="group" aria-label="Explore the parts">
     {parts.map(([name],i)=>{const Icon=symbols[i];return <button key={name} aria-pressed={active===i} onClick={()=>pick(i)}><Icon size={21}/>{name}</button>;})}
    </div>

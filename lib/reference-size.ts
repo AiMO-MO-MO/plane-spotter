@@ -2,6 +2,8 @@
 // FAA aircraft characteristics database, columns P/Q and R.
 // https://www.faa.gov/airports/engineering/aircraft_char_database/aircraft_data
 const dimensions:Record<string,number[]>={
+ // Piper J-3 Cub, Smithsonian National Air and Space Museum https://access.si.edu/object/nasm_A19771128000
+ J3:[35,22],
  A359:[212,219],B744:[196,232],B748:[224,250],C130:[133,98],C150:[33,24],C17:[170,174],
  C206:[36,28],C210:[37,28],C310:[37,32],C414:[44,36],C510:[43,41],C560:[54,49],C680:[63,64],
  C700:[69,73],C750:[64,72],DA40:[39,26],DHC2:[48,30],DHC6:[65,52],E190:[94,119],E50P:[40,42],

@@ -7,7 +7,7 @@ import {ArrowLeft,Camera,Home,Info,Pause,Play,RotateCcw,Shuffle,X,Hand,MoveHoriz
 import Postcard from './postcard';
 import {dealTrips,lastChoices,practiceTrip,rememberChoices} from '../lib/airfields';
 import {controlKind} from '../lib/control-kind';
-import {sceneryStart,detailError,pocketMap,flightTime} from '../lib/flight-scenery';
+import {sceneryStart,detailError,pocketMap,flightTime,scenicDip,passRate} from '../lib/flight-scenery';
 import FlightControls from './flight-controls';
 import {PilotPanel,RouteSketch,instruments,bounds} from './instruments';
 import {sampleTrack,type Fix} from '../lib/planes';
@@ -52,7 +52,8 @@ function MapInfo({imagery,terrain}:{imagery:string;terrain:boolean}){
   </div>}
  </div>;
 }
-type FlightProps={fixes:Fix[];name:string;kind:string;typeCode?:string;onBack:()=>void;onHome:()=>void;initialMode?:string;practice?:boolean;initialTrip?:number;sightingTime?:number;tour?:Tour;guided?:boolean;onComplete?:()=>void};
+type Arrival={captain:string;image?:string;open:()=>void};
+type FlightProps={fixes:Fix[];name:string;kind:string;typeCode?:string;onBack:()=>void;onHome:()=>void;initialMode?:string;practice?:boolean;initialTrip?:number;sightingTime?:number;tour?:Tour;guided?:boolean;onComplete?:()=>void;arrival?:Arrival};
 function Chapters(props:FlightProps&{tour:Tour}){
  const [page,turn]=useState(0);
  const pages=props.tour.chapters??[props.tour];
@@ -96,7 +97,23 @@ function Practice(props:FlightProps){
  </section>;
 }
 type ChapterActions={advance?:{label:string;go:()=>void};fromStart?:()=>void};
-function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',practice=false,sightingTime,route,onNext,tour,guided,onComplete,advance,fromStart}:FlightProps&ChapterActions&{route?:ReturnType<typeof practiceTrip>;onNext?:()=>void}){
+export function FlightArrival({name,arrival,advance,onHome,restart}:Pick<FlightProps,'name'|'arrival'|'onHome'>&Pick<ChapterActions,'advance'>&{restart:()=>void}){
+ const captain=arrival?.captain?'Captain '+arrival.captain:'Captain';
+ return <div className="flight-arrival">
+  <strong role="status">{advance?'Next stop · '+advance.label:'Nice flying, '+captain+'!'}</strong>
+  {!advance&&arrival&&<button className="landing-card" onClick={arrival.open}>
+   {arrival.image&&<img src={arrival.image} alt=""/>}
+   <span><small>My first card</small>{name}</span><ArrowRight/>
+  </button>}
+  <div>
+   {advance?<button onClick={advance.go}><PlaneTakeoff/>Fly on<ArrowRight/></button>:
+    <button onClick={onHome}><Home/>Home</button>}
+   {advance?<button onClick={onHome}><Home/>Home</button>:
+    <button onClick={restart}><RotateCcw/>Fly again</button>}
+  </div>
+ </div>;
+}
+function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',practice=false,sightingTime,route,onNext,tour,guided,onComplete,advance,fromStart,arrival}:FlightProps&ChapterActions&{route?:ReturnType<typeof practiceTrip>;onNext?:()=>void}){
  const isGift=!!(tour||guided||onComplete);
  const point=!practice&&sightingTime?sampleTrack(fixes,sightingTime):null;
  const delay=point&&sightingTime?Math.min(...fixes.map(q=>Math.abs(q.time-sightingTime))):Infinity;
@@ -105,6 +122,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
  const [globe,setGlobe]=useState(false);
  const [sketchOnly,setSketchOnly]=useState(false);
  const autoStart=useRef(initialMode==='cockpit');
+ const [reduced,setReduced]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
  const running=useRef(false);
  const [imagery,setImagery]=useState('');
  const [terrain,setTerrain]=useState(false);
@@ -175,10 +193,18 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   if(tour){
    const camera=tourCamera(tour,t,p,bearing,pitch);
    bearing=camera.bearing;pitch=camera.pitch;bank*=1-.82*camera.blend;
+  }else if(guided&&!reduced&&m==='cockpit'){
+   const manual=Math.min(1,Math.hypot(offsetRef.current.vx,offsetRef.current.vy)/.12);
+   pitch-=scenicDip((t-start)/(end-start||1))*(1-manual);
   }
   const altitude=tour?(Number.isFinite(ground)?ground:0)+Math.max(4,(p.altitude??640)*.3048):Math.max(25,(p.altitude??1500)*.3048,Number.isFinite(ground)?ground+25:0),target=C.Cartesian3.fromDegrees(p.lon,p.lat,altitude);
   const entity=v.entities.getById('plane');if(entity){entity.position=target;entity.show=m!=='cockpit';}
-  v.entities.values.forEach((e:any)=>{if(e.polyline||e.id==='spotted'||e.id.startsWith('tour-'))e.show=m!=='cockpit';});
+  // The pin belongs to the place itself, not to the aircraft's offset track.
+  const visit=tour&&m==='cockpit'?viewAt(tour,t):null;
+  const pin=visit&&visit.blend>.65?'tour-'+visit.mark.index:'';
+  v.entities.values.forEach((e:any)=>{
+   if(e.polyline||e.id==='spotted'||e.id.startsWith('tour-'))e.show=m!=='cockpit'||e.id===pin;
+  });
   if(m==='cockpit'){v.camera.lookAtTransform(C.Matrix4.IDENTITY);v.camera.setView({destination:target,orientation:{heading:C.Math.toRadians(bearing),pitch:C.Math.toRadians(pitch),roll:C.Math.toRadians(bank)}});}
   else if(m==='follow')v.camera.lookAt(target,new C.HeadingPitchRange(C.Math.toRadians(bearing),C.Math.toRadians(-19),Math.max(280,Math.min(1300,altitude*.75))));
   v.scene.requestRender();
@@ -241,7 +267,13 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
    let section:any[]=[];
    const line=()=>{if(section.length>1)v.entities.add({show:modeRef.current!=='cockpit',polyline:{positions:section,width:6,material:new C.PolylineOutlineMaterialProperty({color:C.Color.fromCssColorString('#ffdc52'),outlineColor:C.Color.fromCssColorString('#143251'),outlineWidth:2})}});section=[];};
    for(let i=0;i<fixes.length;i++){if(i>0&&fixes[i].time-fixes[i-1].time>180)line();section.push(C.Cartesian3.fromDegrees(fixes[i].lon,fixes[i].lat,Math.max(100,(fixes[i].altitude??1500)*.3048)));}line();
-   if(tour)for(const s of tour.marks)v.entities.add({id:'tour-'+s.index,position:C.Cartesian3.fromDegrees(s.pin.lon,s.pin.lat,0),label:{text:s.label,font:'bold 14px sans-serif',showBackground:true,heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},show:modeRef.current!=='cockpit'});
+   if(tour)for(const s of tour.marks){
+    const anchor={heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY};
+    v.entities.add({id:'tour-'+s.index,position:C.Cartesian3.fromDegrees(s.pin.lon,s.pin.lat,0),
+     point:{...anchor,pixelSize:10,color:C.Color.GOLD,outlineColor:C.Color.WHITE,outlineWidth:2},
+     label:{...anchor,text:s.label,font:'bold 15px sans-serif',pixelOffset:new C.Cartesian2(0,-23),showBackground:true,
+      backgroundColor:C.Color.fromCssColorString('#173554')},show:modeRef.current!=='cockpit'});
+   }
    const p=sampleTrack(fixes,start)!;v.entities.add({id:'plane',position:C.Cartesian3.fromDegrees(p.lon,p.lat,Math.max(100,(p.altitude??1500)*.3048)),point:{pixelSize:12,color:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#254b43'),outlineWidth:3},label:{text:name,font:'13px sans-serif',pixelOffset:new C.Cartesian2(0,-24),showBackground:true}});
    if(marker){
     v.entities.add({id:'spotted',position:C.Cartesian3.fromDegrees(marker.lon,marker.lat,Math.max(100,(marker.altitude??1500)*.3048)),
@@ -252,6 +284,12 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   }).catch(fallback);
   return()=>{cancelled=true;clearTimeout(deadline);scenery?.dispose();if(instance&&!instance.isDestroyed())instance.destroy();viewer.current=null;};
  },[fixes]);
+ useEffect(()=>{
+  const media=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const change=()=>{setReduced(media.matches);if(media.matches){center();setPlaying(false);}};
+  media.addEventListener('change',change);
+  return ()=>media.removeEventListener('change',change);
+ },[]);
  useEffect(()=>{
   running.current=playing;
   if(!playing)place(timeRef.current,modeRef.current);
@@ -264,7 +302,10 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   const tick=(now:number)=>{
    if(now-last<30){id=requestAnimationFrame(tick);return;}
    const dt=Math.min((now-last)/1000,.2);
-   const next=Math.min(end,timeRef.current+dt*speed*pace);
+   const slow=guided&&speed===1&&modeRef.current==='cockpit'&&
+    viewer.current?.scene.globe.tilesLoaded===false&&until.current!==Infinity;
+   const rate=slow?passRate(tour,timeRef.current,start,end):1;
+   const next=Math.min(end,timeRef.current+dt*speed*pace*rate);
    last=now;timeRef.current=next;setTime(next);
    const input=now<=until.current?stick.current:centered;
    if(modeRef.current==='cockpit')setDrift(d=>steer(d,input,dt,profile));
@@ -274,12 +315,15 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   const hide=()=>{if(document.hidden){center();setPlaying(false);}};
   document.addEventListener('visibilitychange',hide);
   return()=>{cancelAnimationFrame(id);document.removeEventListener('visibilitychange',hide);};
- },[playing,end,speed,profile,pace]);
+ },[playing,start,end,speed,profile,pace,guided,tour]);
  const fmt=(t:number)=>new Date(t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
  const rates=[.25,.5,1,2];
  const toggleLabel=playing?'Pause':time>=end?'Fly again!':'Fly!';
  const cue=!guided||mode!=='cockpit'||arrived?null:
-  !playing?(autoStart.current?null:<><Play/>Tap play</>):
+  !playing?(autoStart.current&&!reduced?null:<><Play/>Tap play</>):
+  view&&globe&&view.blend>.65?null:
+  view&&globe&&view.blend>.05&&time<view.mark.at?(view.mark.side>0?<><ArrowRight/>Look right!</>:<><ArrowLeft/>Look left!</>):
+  view&&globe&&view.blend>.05?null:
   view&&view.blend>.05?<><Hand/>{view.label}</>:
   elapsed<3?<><PlaneTakeoff/>{tour?view!.label:'Let’s fly!'}</>:
   elapsed<9&&!touched.current?<><MoveHorizontal/>Slide to steer</>:
@@ -313,15 +357,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
    {cue?<span className="tour-stop guide-cue" role="status">{cue}</span>:
     !arrived&&view&&(!guided||mode!=='cockpit')?<span className="tour-stop">{view.label}</span>:null}
   </div>
-  {arrived?<div className="flight-arrival">
-   <strong role="status">{advance?'Next stop · '+advance.label:'Nice flying, Captain!'}</strong>
-   <div>
-    {advance?<button onClick={advance.go}><PlaneTakeoff/>Fly on<ArrowRight/></button>:
-     <button onClick={onHome}><Home/>Home</button>}
-    {advance?<button onClick={onHome}><Home/>Home</button>:
-     <button onClick={restart}><RotateCcw/>Fly again</button>}
-   </div>
-  </div>:<>
+  {arrived?<FlightArrival name={name} arrival={arrival} advance={advance} onHome={onHome} restart={restart}/>:<>
   {mode==='cockpit'&&<FlightControls key={resetId} kind={controlKind(typeCode,kind)} push={push} release={release} reset={center}/>}
   <div className="replay-bar">
    <button className="round-action" aria-label={toggleLabel} title={toggleLabel} onClick={()=>{

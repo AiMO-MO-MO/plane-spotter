@@ -1,7 +1,10 @@
 "use client";
 import {useRef,useState} from 'react';
-import {ScanSearch,X,Camera,Plane,Helicopter} from 'lucide-react';
+import {ScanSearch,X,Camera,Plane,Helicopter,Ruler} from 'lucide-react';
 import {type GuidePlane} from '../lib/texas-guide';
+import {referenceSize} from '../lib/reference-size';
+import MotorButton,{motorFor} from './motor-button';
+import CompareSpan from './compare-span';
 import {jetTour} from '../lib/jet-tour';
 import {type PhotoTour} from '../lib/photo-tour';
 import SpecialModel,{modelLessons} from './special-model';
@@ -32,26 +35,30 @@ export function PhotoExplorer({photo,name}:{photo:PhotoTour;name:string}){
  </section>;
 }
 
-type Props={type?:string;model?:GuidePlane;photo?:PhotoTour;name:string;heli:boolean};
-export default function PartsBoard({type,model,photo,name,heli}:Props){
+type Props={engines?:string;type?:string;model?:GuidePlane;photo?:PhotoTour;name:string;heli:boolean};
+export default function PartsBoard({engines,type,model,photo,name,heli}:Props){
  const dialog=useRef<HTMLDialogElement>(null);
  const [opened,show]=useState(false);
- const [diagram,change]=useState(false);
+ const [view,change]=useState<'photo'|'model'|'size'>('photo');
+ const span=model?.spanFt??referenceSize(type)?.[0];
+ const motor=motorFor(model,heli,engines);
  const Icon=heli?Helicopter:Plane;
  const special=type&&modelLessons(type)?type:undefined;
  if(!model&&!photo&&!special)return null;
  return <>
-  <button className="parts-launch" onClick={()=>{change(!!special);show(true);dialog.current?.showModal();}}><ScanSearch size={25}/>Explore parts</button>
+  <button className="parts-launch" onClick={()=>{change(special||!photo?'model':'photo');show(true);dialog.current?.showModal();}}><ScanSearch size={25}/>Explore parts</button>
   <dialog onClose={()=>show(false)} ref={dialog} className="parts-sheet" aria-label={name+' parts'}>
    <div className="parts-board">
-    <header><div><small>{diagram&&special==='EC45'?'H145 D3':heli?'Helicopter parts':'Plane parts'}</small><h2>{name}</h2></div>
+    <header><div><small>{view==='model'&&special==='EC45'?'H145 D3':heli?'Helicopter parts':'Plane parts'}</small><h2>{name}</h2></div>
+     {opened&&motor&&<MotorButton key={motor} kind={motor}/>}
      <button aria-label="Back to card" onClick={()=>dialog.current?.close()}><X size={28}/></button>
     </header>
-    {opened&&!!(model||special)&&photo&&<div className="part-switch" role="group" aria-label="Explore a photo or model">
-     <button aria-pressed={!diagram} onClick={()=>change(false)}><Camera size={21}/>Photo</button>
-     <button aria-pressed={diagram} onClick={()=>change(true)}><Icon size={22}/>Model</button>
+    {opened&&(!!span||!!photo&&!!(model||special))&&<div className="part-switch" role="group" aria-label="Choose an activity">
+     {photo&&<button aria-pressed={view==='photo'} onClick={()=>change('photo')}><Camera size={21}/>Photo</button>}
+     {(model||special)&&<button aria-pressed={view==='model'} onClick={()=>change('model')}><Icon size={22}/>Model</button>}
+     {!!span&&<button aria-pressed={view==='size'} onClick={()=>change('size')}><Ruler size={21}/>Size</button>}
     </div>}
-    {opened&&(photo&&!diagram?<PhotoExplorer photo={photo} name={name}/>:special?<SpecialModel code={special}/>:model?<AircraftExplorer model={model} tour={jetTour(model)}/>:null)}
+    {opened&&(span&&view==='size'?<CompareSpan feet={span} heli={heli}/>:photo&&view==='photo'?<PhotoExplorer photo={photo} name={name}/>:special?<SpecialModel code={special}/>:model?<AircraftExplorer model={model} tour={jetTour(model)}/>:null)}
    </div>
   </dialog>
  </>;

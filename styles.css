@@ -573,6 +573,7 @@ body:has(.parts-sheet[open]){overflow:hidden}
 
 .grown-link{color:#416282;display:flex;align-items:center;justify-content:center;gap:6px;margin:12px auto 0;background:transparent;border:0;min-height:44px;font:700 14px 'Nunito Sans',sans-serif}
 .grown-sheet{margin:auto;border:2px solid #94b9d1;border-radius:21px;background:white;padding:18px;color:#173e60;width:min(94vw,385px);max-height:93dvh;text-align:left;font:600 16px/1.4 'Nunito Sans',system-ui}
+.grown-sheet>button{width:100%;margin-top:10px}
 .grown-sheet::backdrop{background:#102f50bb}
 .grown-sheet header,.grown-actions,.grown-sheet button{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .grown-sheet h2{font:500 23px/1.12 Fredoka,system-ui}

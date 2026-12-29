@@ -1,6 +1,21 @@
 import type {Tour} from './family-trip';
 import type {Fix} from './planes';
 
+// In the welcome ride, ease the view below the horizon during the scenic
+// pass, then lift it back up. Never override an intentional steering input.
+const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+export function scenicDip(progress:number){
+ return 12*ease((progress-.16)/.22)*ease((.9-progress)/.22);
+}
+
+// Give a loading globe one extra moment at the window. Only near the
+// landmark, never throughout the trip. Even a stalled map keeps moving.
+export function passRate(tour:Tour|undefined,t:number,start:number,end:number){
+ const distance=tour?Math.min(...tour.marks.map(m=>Math.abs(m.at-t))):
+  Math.abs((t-start)/(end-start||1)-.5)*55;
+ return .62+.38*ease((distance-.55)/1.9);
+}
+
 // A range control can stringify its maximum a few decimals short. Snap
 // the last millisecond to the endpoint so a completed seek shows arrival.
 export function flightTime(start:number,end:number,offset:number){

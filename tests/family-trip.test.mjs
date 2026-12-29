@@ -8,6 +8,18 @@ const controls=buildSync({stdin:{contents:"export * from './lib/pass-route';expo
 const mod={exports:{}};
 new Function('module',controls)(mod);
 const {newRouteKey,openRoute,sealRoute,checkRequest,sealRequest}=mod.exports;
+test('remote farm flybys use a short cruise with a precise clock on either side of a pin',()=>{
+ const t=makeTour([0,1.19,2.38,3.57].map((x,i)=>({label:i?'Park':'Airport',lat:36+x,lon:-97})));
+ assert.ok(t.fixes.length>4000&&t.duration<95);
+ assert.equal(t.marks.length,3);
+ assert.equal(tourTime(t,-1),0);
+ assert.equal(tourTime(t,t.duration+1),t.fixes.at(-1).time);
+ for(let i=1;i<t.clock.length;i+=13){
+  const mid=(t.clock[i-1]+t.clock[i])/2;
+  assert.ok(Math.abs(tourTime(t,mid)-(t.fixes[i-1].time+t.fixes[i].time)/2)<1e-7);
+ }
+ for(const mark of t.marks)assert.ok(viewAt(t,mark.at+1).blend>.95);
+});
 const places=[
  {label:'Airport',lat:30.1945,lon:-97.6699},
  {label:'Park',lat:30.265,lon:-97.77},

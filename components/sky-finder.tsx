@@ -13,7 +13,7 @@ import {aircraftFix,sightingTrack} from '../lib/sighting';
 import type {Contact,Fix} from '../lib/planes';
 import {advanceSkyTarget,aimAt,cameraAttitude,cardinal,heightWords,radarGuide,spottingLimitMiles,type CameraBasis,type Observer} from '../lib/sky-guide';
 import {trueDirection} from '../lib/true-north';
-import {motionPermission} from '../lib/phone-permissions';
+import {guideCameraStartup,motionPermission} from '../lib/phone-permissions';
 import SkyAimOverlay from './sky-aim-overlay';
 import SkyDistance from './sky-distance';
 import {planeDiscovery} from '../lib/plane-discovery';
@@ -135,13 +135,10 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
   setCameraFailed(false);
   setNow(Date.now());
   setLocationDenied(false);
-  // Keep the camera available even if a motion permission sheet never resolves.
-  let limit:ReturnType<typeof setTimeout>|undefined;
-  const timeout=new Promise<boolean>(resolve=>{limit=setTimeout(()=>resolve(false),12000);});
-  const granted=await Promise.race([accessPromise.catch(()=>false),timeout]);
-  clearTimeout(limit);
+  const granted=await guideCameraStartup(accessPromise,
+   async()=> (await navigator.permissions?.query({name:'camera' as PermissionName}))?.state==='granted',
+   ()=>void openCamera(),()=>running.current&&id===runId.current&&!document.hidden);
   if (!running.current || id !== runId.current) return;
-  void openCamera();
   setSensorDenied(!granted);
   setStarting(false);
   // If a fix has expired and Safari would ask again, leave the explicit Find me tap available.
@@ -202,12 +199,14 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
   const live=latestTarget.current,at=time/1000;
   const current=fix&&guideLook(fix,live.contact,live.observedAt,at);
   const state=radarGuide(current,!!fix,live.missing,spottingLimitMiles(planeDiscovery(live.contact).label));
-  const fresh=reading&&time>=reading.time&&time-reading.time<1200&&state.guide;
+  // The phone can still supply a photo and a sightline after a signal drop.
+  // A missing or stale target never earns a guided lock.
+  const fresh=reading&&time>=reading.time&&time-reading.time<1200;
   const direction:Direction={...(fresh?reading.direction:{}),zoom:zoom.zoom};
   // The visible arrow is throttled. Recheck the actual shutter against
   // the newest sensor reading and the track, including climb or descent.
   const projected=current;
-  const aimed=!!(projected&&projected.elevation!=null&&fresh&&
+  const aimed=!!(state.guide&&projected&&projected.elevation!=null&&fresh&&
    direction.basis&&direction.bearing!=null&&(direction.compassError??0)<=12&&
    aimAt(projected.direction,direction.basis,true,direction.zoom,aspect).aligned);
   // A distant radar selection is still useful for a radar card. It
@@ -266,7 +265,7 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
      {!approximate&&guidance?.aligned&&<p>{high?'It might be too tiny to see!':'Can you see the plane?'}</p>}
      {needsNorth&&spotting.guide&&<p>Then tilt the phone up.</p>}
      {!guidance&&spotting.guide&&look&&<p>Point the phone {cardinal(look.bearing)}</p>}
-     {showAnother&&<p>{spotting.message}</p>}
+     {showAnother&&<p>{cameraReady?'See it? Take a picture!':spotting.message}</p>}
     </div>
    </div>}
    <div className="sky-hunt-controls">
@@ -274,8 +273,8 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
     {error&&<p className="sky-save-error"  role="alert">{error}</p>}
     {sampling?<button className="sky-shutter" disabled><BurstProgress count={frameCount}/></button>:pending?<button className="sky-shutter" disabled={collecting} onClick={()=>keep(pending)}><Camera size={29}/>{collecting?'Looking…':'Check photo'}</button>:<>
      {needsLocation&&!locationPending&&!starting&&<button className="sky-choose-plane" onClick={watchLocation}><LocateFixed size={23}/>Find our spot</button>}
-     {showAnother&&<button className="sky-choose-plane" onClick={()=>{stop();onClose();}}><Plane size={23}/>Back to the sky</button>}
-     {!showAnother&&<button className="sky-shutter" disabled={collecting||cameraStarting||starting} onClick={cameraReady?capture:cameraFailed?()=>file.current?.click():openCamera}><Camera size={28}/>{cameraReady?'Take picture!':cameraStarting?'Opening camera…':cameraFailed?'Use phone camera':'Open camera'}</button>}
+     {showAnother&&!cameraReady&&<button className="sky-choose-plane" onClick={()=>{stop();onClose();}}><Plane size={23}/>Back to the sky</button>}
+     {(!showAnother||cameraReady)&&<button className="sky-shutter" disabled={collecting||cameraStarting||starting&&!cameraReady} onClick={cameraReady?capture:cameraFailed?()=>file.current?.click():openCamera}><Camera size={28}/>{cameraReady?'Take picture!':cameraStarting?'Opening camera…':cameraFailed?'Use phone camera':'Open camera'}</button>}
      {cameraFailed&&!showAnother&&<p className="sky-guide-status">Let’s try the phone camera.</p>}
     </>}
    </div>

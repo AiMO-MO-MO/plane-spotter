@@ -203,7 +203,7 @@ export default function AircraftCard({savedId,plane:rawPlane,onRemove,busy,saved
      {!personal&&trip&&<div className="card-trip"><span>{trip.from}</span><ArrowRight size={19}/><span>{trip.to}</span></div>}
     </>}
     {!saved&&photo&&<button className="collect-card-button" onClick={onSave} disabled={busy}><Camera size={24}/>{radarPick?"Save radar card":"Save photo"}</button>}
-    <PartsBoard type={plane.type} name={typePhoto?plane.name:name} heli={discovery.icon==='helicopter'} model={model} photo={starterTour?undefined:tour}/>
+    <PartsBoard engines={plane.engines} type={plane.type} name={typePhoto?plane.name:name} heli={discovery.icon==='helicopter'} model={model} photo={starterTour&&model?undefined:tour}/>
     {!back&&<button className="fly-card-button" onClick={onFly} disabled={busy}><span className="pilot-icon"><AircraftIcon size={23}/></span>Fly!<ArrowRight size={23}/></button>}
    </div>
   </article>

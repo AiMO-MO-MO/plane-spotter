@@ -145,7 +145,13 @@ export function Wings({model:p,active,pick}:Props){
 }
 
 export function AircraftExplorer({model,tour}:{model:GuidePlane;tour?:ReturnType<typeof jetTour>}){
- const [view,change]=useState(0),[active,pick]=useState(0);
+ const [view,change]=useState(0),[active,select]=useState(0),[turn,replay]=useState(0);
+ function pick(i:number){
+  // The outside ramp opens directly into the loading scene.
+  if(model.code==='H47'&&view===0&&i===3){change(1);select(0);}
+  else select(i);
+  replay(t=>t+1);
+ }
  const cabin=cabinFor(model.code),showCabin=cabin&&view===1;
  const views=tour?['Outside','Inside','Wings','Fly']:cabin?['Outside','Cabin','Dials','Fly']:['Outside','Dials','Fly'];
  const flying=view===views.length-1;
@@ -162,9 +168,9 @@ export function AircraftExplorer({model,tour}:{model:GuidePlane;tour?:ReturnType
   {flying?<FlightPlay model={model}/>:<>
    {tour?<svg viewBox="0 0 340 212" className="airframe" role="img" aria-label={model.name+' · '+views[view]+' · '+parts[active][0]} stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     {view===0?<Outside {...props}/>:view===1?<Cabin row={tour.row} active={active} pick={pick}/>:<Wings {...props}/>}
-   </svg>:showCabin?<CabinArt code={model.code} cabin={cabin} active={active} pick={pick}/>:view===0?<Airframe {...props}/>:<Dashboard {...props}/>}
+   </svg>:showCabin?<CabinArt key={turn} code={model.code} cabin={cabin} active={active} pick={pick}/>:view===0?<Airframe key={turn} {...props}/>:<Dashboard {...props}/>}
    <div className="parts-tabs" role="group" aria-label="Explore the parts">
-    {parts.map(([name],i)=>{const Icon=symbols[i];return <button key={name} aria-pressed={active===i} onClick={()=>pick(i)}><Icon size={21}/>{name}</button>;})}
+    {parts.map(([name],i)=>{const Icon=symbols[i];return <button key={name} aria-pressed={active===i} onClick={()=>pick(i)}><Icon size={21}/>{view===0&&i===0&&(model.rotors||model.code==='C172'||model.code==='B25')?'Spin '+name.toLowerCase():name}</button>;})}
    </div>
    <p aria-live="polite" aria-atomic="true"><Eye size={23}/>{parts[active][1]}</p>
   </>}

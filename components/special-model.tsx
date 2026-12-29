@@ -176,10 +176,19 @@ export default function SpecialModel({code}:{code:string}){
  const [turn,restart]=useState(0);
  function pick(i:number){select(i);restart(t=>t+1);}
  const lessons=modelLessons(code)!;
- const heli=helis.get(code);
- const props={code,n,pick};
  return <section className="special-model jet-explorer">
-  <svg key={turn} viewBox="0 0 400 235" className="airframe" role="img" aria-label={(heli||code)+' · '+lessons[n][0]} stroke={ink} strokeLinejoin="round" strokeLinecap="round" strokeWidth="3">
+  <SpecialDrawing key={turn} code={code} n={n} pick={pick}/>
+  <div className="parts-tabs" role="group" aria-label="Explore the parts">
+   {lessons.map(([name,Icon],i)=><button key={name} aria-pressed={n===i} onClick={()=>pick(i)}><Icon size={22}/>{name}</button>)}
+  </div>
+  <p aria-live="polite" aria-atomic="true"><Eye size={22}/><span>{lessons[n][2]}</span></p>
+ </section>;
+}
+
+export function SpecialDrawing({code,n,pick}:Drawing){
+ const heli=helis.get(code),lessons=modelLessons(code)!;
+ const props={code,n,pick};
+ return <svg viewBox="0 0 400 235" className="airframe" role="img" aria-label={(heli||code)+' · '+lessons[n][0]} stroke={ink} strokeLinejoin="round" strokeLinecap="round" strokeWidth="3">
    <g stroke="none">
     <path d="M8 68Q10 55 25 55Q37 28 60 49Q83 45 89 68ZM276 93Q280 74 301 77Q319 44 341 70Q374 66 375 93Z" fill="white"/>
     <path d="M0 178Q57 134 118 174T251 170T400 164V235H0" fill="#72bea1"/>
@@ -187,10 +196,5 @@ export default function SpecialModel({code}:{code:string}){
     <path d="M0 211H400" stroke="white" strokeDasharray={code==='A139'?'19 43':'37 28'} strokeWidth="5"/>
    </g>
    {heli?<Rescue {...props}/>:<Giant {...props}/>}
-  </svg>
-  <div className="parts-tabs" role="group" aria-label="Explore the parts">
-   {lessons.map(([name,Icon],i)=><button key={name} aria-pressed={n===i} onClick={()=>pick(i)}><Icon size={22}/>{name}</button>)}
-  </div>
-  <p aria-live="polite" aria-atomic="true"><Eye size={22}/><span>{lessons[n][2]}</span></p>
- </section>;
+  </svg>;
 }

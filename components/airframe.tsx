@@ -60,17 +60,24 @@ export default function Airframe({model:p,active,pick,course}:Props){
  </g>;
  const tandem=p.rotors===2,r=tandem?65:96;
  const centers=tandem?[-47,47]:[-17];
- const heli=<g>
+ const moving=!!pick&&active===0;
+ // Top view. https://www.chinook-helicopter.com/standards/areas/aft_xmsn.html
+ const heli=<g className={tandem?'tandem-rotors':undefined}>
   {centers.map(y=><circle key={y} cy={y} r={r} stroke={active===1?'#af6712':'#5d94ad'} strokeDasharray="5 5" strokeWidth={active===1?3:1.4} fill={active===1?'#ffcf6666':'#ffffff55'}/>)}
   {!tandem&&<><path d="M-12 5L-4 107H4L12 5Z" fill={paint(3,livery)}/><path d="M-29 78H29L28 87L0 84L-28 87Z" fill={white}/><path d="M-5 94L6 111" strokeWidth="5"/></>}
   <rect x="-25" y={tandem?-75:-70} width="50" height={tandem?150:103} rx="24" fill={paint(tandem?2:-1,white)}/>
   <path d="M-20 -46Q-17 -68 0 -67Q17 -68 20 -46L0 -52Z" fill={paint(2,glass)}/><path d="M0 -66V-51"/>
   {sides.map(d=><Fragment key={d}><rect x={d*19-4} y="-37" width="8" height="44" rx="4" fill={livery}/><path d={'M'+d*19+' -31v32'} stroke={white} strokeDasharray="4 7" strokeWidth="2"/></Fragment>)}
   {centers.map((y,j)=><g key={y} transform={'translate(0 '+y+') rotate('+(24+j*60)+')'}>
+   <g className={moving?(j?'spin-back':'spin-front'):undefined}>
    {Array.from({length:p.blades},(_,i)=><g key={i} transform={'rotate('+(360*i/p.blades)+')'}>
     <path d={'M-3 0L-7 -'+r+'H6L3 0Z'} fill={paint(0,'#416887')}/>
     <path d={'M-5 '+(7-r)+'h9'} stroke={white} strokeWidth="4"/>
-   </g>)}<circle r="9" fill={paint(0,livery)}/>
+   </g>)}
+   </g><circle r="9" fill={paint(0,livery)}/>
+  </g>)}
+  {moving&&tandem&&centers.map((y,j)=><g key={j} transform={'translate(0 '+y+') scale(1 '+(j?-1:1)+')'}>
+   <path d="M35 -64Q0 -83 -35 -64L-25 -79M-35 -64L-18 -59" stroke="#145371" strokeWidth="5" fill="none"/>
   </g>)}
   {tandem&&<path d="M-16 60H16L19 82H-19Z" fill={paint(3,livery)}/>}
   {active===1&&<path d={'M-'+r+' '+centers[0]+'h'+2*r} stroke="#ac5a08" strokeWidth="4"/>}
@@ -78,6 +85,7 @@ export default function Airframe({model:p,active,pick,course}:Props){
    {centers.map(y=><circle key={y} r={r} cy={y} fill="none" stroke="transparent" strokeWidth="21" onClick={()=>pick(1)}/>)}
    <rect x="-27" y={tandem?48:34} width="54" height="65" onClick={()=>pick(3)}/>
    <rect x="-27" y={tandem?-28:-82} width="54" height="53" onClick={()=>pick(2)}/>
+   {centers.map(y=><circle key={y} cy={y} r="18" onClick={()=>pick(0)}/>)}
   </g>}
  </g>;
  const angle=course??(p.rotors?62:len>232?66:39);
@@ -111,8 +119,9 @@ function PropView({model:p,active,pick}:Props){
   <path d="M139 130Q170 147 201 130Q167 187 139 130Z" fill={twin?'#7ab0cb':'#de6b52'} stroke="none"/>
   {nacelles.map(x=><g key={x} transform={'translate('+x+' '+(twin?107:123)+')'}>
    {twin&&<circle r="22" fill="#285378"/>}
+   <g className={active===0?"spin-front":undefined}>
    {Array.from({length:count},(_,i)=><path key={i} d={twin?'M-4 0Q-11 -44 -1 -44Q9 -44 4 0Z':'M-4 0Q-10 -59 0 -59Q10 -59 4 0Z'} transform={'rotate('+(i*360/count+(twin?17:63))+')'} fill={fill(0)}/>)}
-   <circle r="9" fill="#183e5e"/>
+   </g><circle r="9" fill="#183e5e"/>
   </g>)}
   <g stroke="none" fill="transparent">
    <rect x="5" y={y-20} width="330" height="48" onClick={()=>pick?.(1)}/>

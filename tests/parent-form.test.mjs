@@ -43,6 +43,17 @@ test('only entered flight stops are sent, in order and without extra metadata',(
  assert.equal(input[0].address,'  City park  ');
  assert.equal(request.photo,'');
 });
+test('reorder intact stops, preserve the airport and warn on adjacent repeats',()=>{
+ const {earlier,stopIssue}=m.exports;
+ const a={label:'Airport',address:'Austin'},b={label:'Park',address:'Park, TX'},c={label:'Home',address:'West'},d={label:'Lake',address:' PARK   tx '};
+ const input=[a,b,c,d];
+ assert.deepEqual(earlier(input,1),input);
+ assert.deepEqual(earlier(input,3),[a,b,d,c]);
+ assert.match(stopIssue([b,{...c,address:''},d]),/1 and 3/);
+ assert.equal(stopIssue(input),'');
+ assert.match(stopIssue(earlier(input,3)),/2 and 3/);
+ assert.equal(stopIssue([a,{...d,address:''},c]),'');
+});
 test('an unsupported share sheet still offers a local download',()=>{
  const file=new File(['non-sensitive test data'],'Flight-request.txt',{type:'text/plain'});
  const share=()=>assert.fail('Checking support must not send a file');

@@ -1,14 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSync} from 'esbuild';
-import {shutterPosition,photoTraffic} from '../lib/sighting.ts';
-import {skyChoices,signedAngle,aimAt,skyMarker,cameraBasis} from '../lib/sky-guide.ts';
+import {shutterPosition,photoTraffic,radarWindow,shutterTraffic} from '../lib/sighting.ts';
+import {skyChoices,signedAngle,aimAt,skyMarker,cameraBasis,skyHint,advanceSkyTarget} from '../lib/sky-guide.ts';
 import {createRadarFeed} from '../lib/radar-feed.mjs';
 
 const code=buildSync({entryPoints:['lib/sightline.ts'],bundle:true,write:false,platform:'node',format:'esm'}).outputFiles[0];
-const {guideLook}=await import('data:text/javascript;base64,'+Buffer.from(code.contents).toString('base64'));
+const {guideLook,assessPhotoDot}=await import('data:text/javascript;base64,'+Buffer.from(code.contents).toString('base64'));
 const observer={lat:30,lon:-97,altitude:100,accuracy:10,timestamp:100000};
 const plane={lat:30.02,lon:-97.01,hex:'abcdef',type:'B738',altitude:4000,speed:180,heading:90,verticalRate:1500,positionAt:100};
+
+test('a missed transmission can corroborate a speck but never a tail, empty sky, or a stale flight',()=>{
+ const target={...plane,callsign:'TEST',registration:'N123',distance:4,passMinutes:3};
+ const first=radarWindow([],{contacts:[target],observedAt:100,observer});
+ const rows=radarWindow(first,{contacts:[],observedAt:120});
+ assert.deepEqual(rows.at(-1).contacts,[]);
+ assert.equal(rows[0].contacts[0].distance,0);
+ assert.equal(rows[0].contacts[0].passMinutes,null);
+ assert.equal('observer' in rows[0],false);
+ const at=120;
+ const {live,missing}=shutterTraffic(rows,30,-97,at);
+ assert.deepEqual(live,[]);
+ assert.equal(missing[0].callsign,'');
+ assert.equal(missing[0].registration,'');
+ const look=guideLook(observer,target,100,at);
+ const direction={bearing:look.bearing,tilt:look.elevation,zoom:1,basis:cameraBasis(-look.bearing,90+look.elevation,0)};
+ const clues={origin:{...observer,timestamp:120000},direction};
+ const dot={span:36/(1250*look.rangeKm),pixels:12,right:0,up:0};
+ const check=(d,c)=>assessPhotoDot(d,live,at,c,()=>'JET',missing);
+ const found=check(dot,clues);
+ assert.equal(found.guess.type,'B738');
+ assert.equal(found.guess.contact,undefined);
+ assert.deepEqual(found.note,{basis:'direction'});
+ assert.equal(check(undefined,clues).guess,undefined);
+ assert.equal(check(dot,{...clues,conflict:'unstable'}).guess,undefined);
+ assert.equal(check(dot,{...clues,direction:{zoom:1}}).guess,undefined);
+ assert.deepEqual(shutterTraffic(rows,30,-97,126).missing,[]);
+ assert.deepEqual(shutterTraffic(rows,30,-97,120,target,[target.hex]).missing,[]);
+ assert.equal(shutterTraffic([],30,-97,120,target).missing.length,1);
+});
+
+test('a landing or changed registration retires old shutter evidence and cancels guidance',()=>{
+ const original={...plane,registration:'N123'};
+ const first=radarWindow([],{contacts:[original],observedAt:100});
+ const ground=radarWindow(first,{contacts:[],grounded:[original.hex],observedAt:112});
+ assert.equal(ground[0].contacts.length,0);
+ assert.equal(radarWindow(ground,first[0]),ground);
+ const other={...plane,registration:'N456',positionAt:115};
+ const report={contacts:[other],observedAt:115};
+ assert.equal(radarWindow(first,report)[0].contacts.length,0);
+ assert.equal(advanceSkyTarget({contact:original,observedAt:100,missing:false},{contact:other,observedAt:115},115).missing,true);
+});
+
+test('near overhead, crossing north and invalid fixes give stable or silent hints',()=>{
+ assert.equal(skyHint(359,20),'Look north');
+ assert.equal(skyHint(1,20),'Look north');
+ for(const bearing of [0,90,180,270])assert.equal(skyHint(bearing,80),'Look overhead');
+ for(const elevation of [null,NaN,-1,0,100])assert.equal(skyHint(10,elevation),'');
+});
 
 test('the lock stays inside the centre search patch in portrait, landscape and zoom',()=>{
  const basis=cameraBasis(0,90,0);

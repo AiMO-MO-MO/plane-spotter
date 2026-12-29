@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Camera,Check,ChevronDown,Download,LockKeyhole,MapPin,Plane,Plus,Share,X,Palette,ArrowRight,Paperclip,RotateCcw} from 'lucide-react';
+import {Camera,Check,ChevronDown,Download,LockKeyhole,MapPin,Plane,Plus,ArrowUp,Share,X,Palette,ArrowRight,Paperclip,RotateCcw} from 'lucide-react';
 import {freshId,routeNames,validName,colors,skin,hair,styles} from '../lib/gifts';
 import {newRouteKey,rememberRouteKey} from '../lib/pass-route';
 import {labels} from '../lib/family-trip';
@@ -22,6 +22,18 @@ export function prepareAnswers({name,pilot,plane,route,photo,choice,places}:Answ
   ...(photo&&choice==='ai'?{pilotAI:true as const,pilotPhoto:photo}:{})};
 }
 
+export function earlier(stops:Place[],index:number){
+ if(!Number.isInteger(index)||index<1||index>=stops.length||stops[index-1].label==='Airport')return stops;
+ const copy=stops.slice();
+ [copy[index-1],copy[index]]=[copy[index],copy[index-1]];
+ return copy;
+}
+export function stopIssue(places:Place[]){
+ const filled=places.map((p,n)=>({...p,n:n+1})).filter(p=>p.address.trim());
+ const norm=(s:string)=>s.toLowerCase().replace(/[\s,]+/g,' ').trim();
+ const i=filled.findIndex((p,n)=>n>0&&norm(p.address)===norm(filled[n-1].address));
+ return i<0?'':'Stops '+filled[i-1].n+' and '+filled[i].n+' have the same address. Change or remove one.';
+}
 export function supportsFileShare(file:File,nav:Pick<Navigator,'share'|'canShare'>){
  try{return typeof nav.share==='function'&&typeof nav.canShare==='function'&&nav.canShare({files:[file]});}
  catch{return false;}
@@ -79,7 +91,8 @@ function Form(){
   </div>;
  }
 
- const valid=validName(name.trim())&&agree&&!busy;
+ const issue=stopIssue(places);
+ const valid=validName(name.trim())&&agree&&!busy&&!issue;
  const actual=places.filter(p=>p.address.trim());
  const change=(i:number,p:Partial<Place>)=>setPlaces(places.map((s,j)=>i===j?{...s,...p}:s));
  const ai=!!photo&&choice==='ai',print=!!photo&&choice==='print';
@@ -126,7 +139,7 @@ function Form(){
    {actual.length>0&&<p>{cached?'Open the pass in this browser to unlock the family flight. If you switch browsers, ask the maker for the flight key.':'Ask the maker for the separate flight key when your pass arrives.'}</p>}
    <button className="edit" disabled={sharing} onClick={()=>{ready(null);consent(false);window.scrollTo(0,0);}}><RotateCcw size={18}/>Edit answers</button>
   </section>:<>
-  <div className="intro"><h1>Plan a first flight</h1><p>Start with a nickname. Everything else is optional.</p></div>
+  <div className="intro"><h1>Plan a first flight</h1><p>Pick a nickname, then send the request file to your gift maker. They’ll send back a boarding pass you can tap.</p></div>
   <fieldset className="fields" disabled={busy} onChange={()=>consent(false)}>
    <section>
    <Ticket pilot={pilot} name={validName(name.trim())?name.trim():''} caption="First flight" aircraft={plane[1]} trip={trip}/>
@@ -134,6 +147,7 @@ function Form(){
    <small id="name-tip">{name&&!validName(name.trim())?'Use letters, spaces, apostrophes or hyphens.':'This appears on the pass and in the app. Skip full names.'}</small>
   </section>
   <section className="choices">
+   <small className="optional-title">Personalize it · Optional</small>
    <details ref={editor}>
     <summary><Palette/><div>Design the pilot<small>{ai||print?pilotLabel:photo?'Photo stays on this device':'Cartoon or optional photo'}</small></div><ChevronDown/></summary>
     <div className="editor">
@@ -189,6 +203,7 @@ function Form(){
     <p>Add stops in order. A park or landmark works well. We’ll use {routeNames[route]} if a location isn’t clear. Distant stops get separate flights.</p>
     {places.map(({address,label},i)=><div className="place" key={i}>
      <div><b>{i+1}</b><select aria-label={'Stop '+(i+1)+' name'} value={label} onChange={e=>change(i,{label:e.target.value})}>{labels.filter(l=>l!=='Airport'||i===0).map(l=><option key={l}>{l}</option>)}</select><button aria-label={'Remove stop '+(i+1)} onClick={()=>{consent(false);setPlaces(places.filter((_,j)=>j!==i));}}><X/></button></div>
+     {i>0&&places[i-1].label!=='Airport'&&<button className="move-up" aria-label={'Move stop '+(i+1)+' earlier'} onClick={()=>{consent(false);setPlaces(earlier(places,i));}}><ArrowUp size={16}/>Move earlier</button>}
      <input autoComplete="off" aria-label={'Stop '+(i+1)+' address'} placeholder="Place or address, city, state" maxLength={180} value={address} onChange={e=>change(i,{address:e.target.value})}/>
     </div>)}
     {places.length<4&&<button className="wide" onClick={()=>setPlaces([...places,{label:['Park','Home','Grandparents','Headquarters'][places.length],address:''}])}><Plus/>Add a place</button>}
@@ -198,11 +213,12 @@ function Form(){
   </section>
 
   </fieldset>
-  <div className="privacy"><LockKeyhole size={18}/><span>The encrypted file includes your nickname and flight choices{ai?', the photo for AI illustration':print?', the photo for the printed pass':''}{actual.length?' and your stops':''}. You choose who receives it.</span></div>
+  {issue&&<p role="alert">{issue}</p>}
+  <div className="privacy"><LockKeyhole size={18}/><span>The file includes the nickname and flight choices{ai?', the photo for AI illustration':print?', the photo for the printed pass':''}{actual.length?' and your stops':''}. It’s encrypted for the gift maker.</span></div>
   <label className="consent"><input type="checkbox" disabled={busy} checked={agree} onChange={e=>consent(e.target.checked)}/>I’m a parent or guardian and agree to share these details with the maker for this gift.</label>
   {error&&<p role="alert">{error}</p>}
   <button disabled={!valid} className="go" onClick={prepare}>{busy?'Preparing…':'Prepare request'}<ArrowRight/></button>
-  <small className="next">Next you’ll choose how to send the file.</small>
+  <small className="next">{!validName(name.trim())?'Enter a nickname above to start.':!agree?'Check the parent box to continue.':'Next, choose how to send the file.'}</small>
  </>}
  </main>;
 }

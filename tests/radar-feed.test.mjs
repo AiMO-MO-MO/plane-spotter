@@ -27,7 +27,9 @@ test('no query for invalid GPS and a backgrounded tab cancels the actual fetch',
 test('a lagging response cannot bring a landed aircraft back to radar',async()=>{
  let now=Date.now(),server=now,ac=[{...plane,alt_baro:'ground'}];
  const feed=createRadarFeed(async()=>Response.json({now:server,ac}),()=>now);
- assert.deepEqual((await feed.scan(area)).contacts,[]);
+ const report=await feed.scan(area);
+ assert.deepEqual(report.contacts,[]);
+ assert.deepEqual(report.grounded,[plane.hex]);
  now+=11000;server-=1000;ac=[plane];
  assert.equal(await feed.scan(area),null);
  assert.deepEqual(feed.recent(area).contacts,[]);
@@ -81,7 +83,9 @@ test('a fresh landing beats an earlier airborne row, but a takeoff beats old gro
  const target=(groundAge,airAge)=>createRadarFeed(async()=>Response.json({now,ac:[
   {...plane,seen_pos:airAge},{hex:plane.hex,alt_baro:'ground',seen:groundAge}
  ]}),()=>now).target(plane.hex);
- assert.equal((await target(0,4)).contact,null);
+ const landed=await target(0,4);
+ assert.equal(landed.contact,null);
+ assert.equal(landed.grounded,true);
  assert.equal((await target(1,1)).contact,null);
  assert.equal((await target(4,0)).contact.hex,plane.hex);
 });

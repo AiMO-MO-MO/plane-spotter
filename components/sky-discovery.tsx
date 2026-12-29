@@ -5,7 +5,7 @@ import {Camera,ChevronLeft,ChevronRight,Helicopter,LocateFixed,Plane,RefreshCw,S
 import {flightLabel} from '../lib/display-words';
 import {TYPES} from '../lib/planes';
 import {planeDiscovery} from '../lib/plane-discovery';
-import type {skyChoices} from '../lib/sky-guide';
+import {skyHint,type skyChoices} from '../lib/sky-guide';
 type Choice=ReturnType<typeof skyChoices>[number];
 
 // North up. A fixed, square-root range scale spreads out nearby traffic.
@@ -44,8 +44,9 @@ export default function SkyDiscovery({feature,dots,onChoose,onFind,onMeet,onRefr
   const i=items.findIndex(c=>c.plane.hex===plane?.hex);
   onChoose(items[(i+1)%items.length].plane.hex);
  }
+ const hint=feature&&skyHint(feature.bearing,feature.elevation);
  const distant=feature&&!feature.ready&&!feature.high;
- const prompt=distant?'Far away':feature?.high?'Way up high!':'Nearby';
+ const prompt=feature&&feature.elevation!=null&&feature.elevation<=3?'Low down':distant?'Far away':feature?.high?'Way up high!':'Nearby';
  const sorted=[...dots].sort((a,b)=>a.plane.hex.localeCompare(b.plane.hex));
  function step(by:number){
   const i=sorted.findIndex(c=>c.plane.hex===plane?.hex);
@@ -95,7 +96,7 @@ export default function SkyDiscovery({feature,dots,onChoose,onFind,onMeet,onRefr
   {feature&&plane?<div className={'tower-panel frame-'+info.icon}>
    <div className="tower-pick">
     <button disabled={busy||dots.length<2} aria-label="Previous plane" onClick={()=>step(-1)}><ChevronLeft/></button>
-    <div><span>{highlight(feature)&&<><Star size={16} fill="currentColor"/>{highlight(feature)} · </>}{prompt}</span><h2>{name}</h2></div>
+    <div><span>{highlight(feature)&&<><Star size={16} fill="currentColor"/>{highlight(feature)} · </>}{prompt}{hint&&' · '+hint}</span><h2>{name}</h2></div>
     <button disabled={busy||dots.length<2} aria-label="Next plane" onClick={()=>step(1)}><ChevronRight/></button>
    </div>
    <div className="tower-facts"><div>

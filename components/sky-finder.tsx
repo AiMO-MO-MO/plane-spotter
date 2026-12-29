@@ -11,7 +11,7 @@ import {useBurstCamera} from '../hooks/use-burst-camera';
 import ZoomDial from './zoom-dial';
 import {aircraftFix,sightingTrack} from '../lib/sighting';
 import type {Contact,Fix} from '../lib/planes';
-import {advanceSkyTarget,aimAt,cameraAttitude,cardinal,heightWords,radarGuide,spottingLimitMiles,type CameraBasis,type Observer} from '../lib/sky-guide';
+import {advanceSkyTarget,aimAt,cameraAttitude,skyHint,heightWords,radarGuide,spottingLimitMiles,type CameraBasis,type Observer} from '../lib/sky-guide';
 import {trueDirection} from '../lib/true-north';
 import {guideCameraStartup,motionPermission} from '../lib/phone-permissions';
 import SkyAimOverlay from './sky-aim-overlay';
@@ -19,10 +19,11 @@ import SkyDistance from './sky-distance';
 import {planeDiscovery} from '../lib/plane-discovery';
 import {observerFromPosition,recentGuideFix,rememberGuideFix,usableGuideFix,forgetGuideFix} from '../lib/current-place';
 import {sightingPlace} from '../lib/location-privacy.mjs';
-export type SkyPhoto=Pick<Clues,'motion'|'conflict'|'late'>&{aimed?:boolean;dot?:Speck;aligned:boolean;direction?:Direction;track:Fix[];photo:string;contact:Contact;capturedAt:string;place?:{lat:number;lon:number;label:string}};
-export default function SkyFinder({contact,observedAt,permission,onClose,onCollect,preparePhoto}:{permission:Promise<boolean>;contact:Contact;observedAt:number;onClose:()=>void;onCollect:(p:SkyPhoto)=>Promise<void>;preparePhoto:(f:File)=>Promise<string>}){
+export type SkyPhoto=Pick<Clues,'motion'|'conflict'|'late'>&{lost?:boolean;grounded?:boolean;aimed?:boolean;dot?:Speck;aligned:boolean;direction?:Direction;track:Fix[];photo:string;contact:Contact;capturedAt:string;place?:{lat:number;lon:number;label:string}};
+export default function SkyFinder({contact,observedAt,permission,onClose,onCollect,preparePhoto}:{permission:Promise<boolean>;contact:Contact;observedAt:number;onClose:(missing?:string)=>void;onCollect:(p:SkyPhoto)=>Promise<void>;preparePhoto:(f:File)=>Promise<string>}){
  const [target,setTarget]=useState({contact,observedAt,missing:false}),[started,setStarted]=useState(false),[cameraReady,setCameraReady]=useState(false),[starting,setStarting]=useState(false),[cameraStarting,setCameraStarting]=useState(false),[cameraFailed,setCameraFailed]=useState(false),[locationPending,setLocationPending]=useState(false),[observer,setObserver]=useState<Observer|null>(null),[basis,setBasis]=useState<CameraBasis|null>(null),[sensorAt,setSensorAt]=useState(0),[needsNorth,setNeedsNorth]=useState(false),[sensorDenied,setSensorDenied]=useState(false),[locationDenied,setLocationDenied]=useState(false),[now,setNow]=useState(Date.now()),[pending,setPending]=useState<SkyPhoto|null>(null),[collecting,setCollecting]=useState(false),[error,setError]=useState('');
  const latestTarget=useRef(target),targetMissing=target.missing;
+ const grounded=useRef(false);
  const latestAim=useRef<{time:number;direction:Direction}|null>(null);
  const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),watch=useRef<number|null>(null),alive=useRef(true),running=useRef(false),file=useRef<HTMLInputElement>(null),refreshBusy=useRef<number|null>(null),runId=useRef(0);
  const {zoom,shoot,sampling,frameCount,cancel}=useBurstCamera(video,cameraReady);
@@ -48,11 +49,12 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
   refreshBusy.current=id;
   const active=()=>alive.current&&running.current&&runId.current===id&&!document.hidden;
   try{
-   let report:{contact?:Contact|null;observedAt?:number}|null=await radarFeed.target(contact.hex);
+   const report=await radarFeed.target(contact.hex);
    if(!report||!active())return;
    const next=advanceSkyTarget(latestTarget.current,report,Date.now()/1000);
    if(next===latestTarget.current)return;
    latestTarget.current=next;
+   grounded.current=next.missing&&(!!report.grounded||grounded.current);
    setTarget(next);
    if(!next.missing){
     const point=aircraftFix(next.contact,next.observedAt);
@@ -196,12 +198,12 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
   if(!cameraReady||!video.current?.videoWidth){file.current?.click();return;}
   const id=runId.current,time=Date.now();
   const reading=latestAim.current,fix=usableGuideFix(observer,time)?observer:null;
-  const live=latestTarget.current,at=time/1000;
+  const live=latestTarget.current,at=time/1000,landed=grounded.current;
   const current=fix&&guideLook(fix,live.contact,live.observedAt,at);
   const state=radarGuide(current,!!fix,live.missing,spottingLimitMiles(planeDiscovery(live.contact).label));
   // The phone can still supply a photo and a sightline after a signal drop.
   // A missing or stale target never earns a guided lock.
-  const fresh=reading&&time>=reading.time&&time-reading.time<1200;
+  const fresh=reading&&time>=reading.time&&time-reading.time<350;
   const direction:Direction={...(fresh?reading.direction:{}),zoom:zoom.zoom};
   // The visible arrow is throttled. Recheck the actual shutter against
   // the newest sensor reading and the track, including climb or descent.
@@ -216,8 +218,8 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
   if(!shot&&id===runId.current&&running.current&&!document.hidden)setError('Try another picture.');
   if(!shot||id!==runId.current||document.hidden||!running.current)return;
   const {dot,motion,conflict,photo,takenAt}=shot;
-  await keep({dot,motion,conflict,late:shot.late,aligned,aimed:aimed&&!!reading&&time-reading.time<350,direction,photo,contact:{...live.contact,distance:current?.groundKm??live.contact.distance},
-   capturedAt:takenAt,place:fix?sightingPlace(fix):undefined});
+  await keep({dot,motion,conflict,late:shot.late,aligned,aimed,direction,photo,contact:{...live.contact,distance:current?.groundKm??live.contact.distance},
+   capturedAt:takenAt,lost:live.missing,grounded:landed,place:fix?sightingPlace(fix):undefined});
  }
  async function fromFile(f?:File){if(!f)return;setCollecting(true);try{if(f.size>30_000_000)throw Error('Try a smaller picture.');const photo=await preparePhoto(f);if(!alive.current)return;await keep({aligned:false,photo,contact:target.contact,capturedAt:new Date().toISOString(),place:usableGuideFix(observer)?sightingPlace(observer):undefined});}catch{setError('That picture didn’t open. Try another one.');setCollecting(false);}}
  const look=observer?guideLook(observer,target.contact,target.observedAt,now/1000):null;
@@ -225,7 +227,7 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
  const kind=planeDiscovery(target.contact).label,spotting=radarGuide(look,locationReady,targetMissing,spottingLimitMiles(kind));
  const {high,approximate}=spotting;
  const height=spotting.guide?heightWords(target.contact.altitude,observer?.altitude??null):"";
- const guidance=spotting.guide&&look&&basis&&now-sensorAt<1200?aimAt(look.direction,basis,true,zoom.zoom,aspect):null;
+ const guidance=spotting.guide&&look&&basis&&Date.now()-sensorAt<500?aimAt(look.direction,basis,true,zoom.zoom,aspect):null;
  const lastTone=useRef(0);
  useEffect(()=>{
   if(approximate||!guidance?.aligned||!cameraReady||!started)return;
@@ -235,16 +237,17 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
  const needsLocation=spotting.code==='location';
  const instruction=!spotting.guide
   ? needsLocation?(locationDenied?'Location is off':locationPending?'Finding your spot…':'Update your spot'):spotting.title
-  : guidance?.aligned?(approximate?'Try this way':high?'Way up high!':'Look here!'):guidance?.instruction||(needsNorth?'Lower a little':sensorDenied?'Use the compass hint':'Turn the phone slowly');
+  : guidance?.aligned?(approximate?'Try this way':high?'Way up high!':'Look here!'):guidance?.instruction||(needsNorth?'Lower a little':look&&skyHint(look.bearing,look.elevation)||'Turn the phone slowly');
  const TurnIcon=!spotting.guide?(spotting.code==='far'||spotting.code==='low'?Cloud:spotting.code==='lost'||spotting.code==='stale'?Radio:Compass):instruction==='Turn left'?ArrowLeft:instruction==='Turn right'?ArrowRight:instruction==='Tilt up'?ArrowUp:instruction==='Tilt down'?ArrowDown:guidance?.aligned?Plane:Compass;
  const distanceCurrent=!!look&&look.fresh&&locationReady&&!targetMissing&&Number.isFinite(look.rangeKm);
  const rangeMiles=distanceCurrent?(look.elevation==null?look.groundKm:look.rangeKm)*.621371:null;
  const showAnother=!spotting.guide&&!needsLocation;
  const model=cardProfile({...target.contact,name:''}).name;
+ function leave(){stop();onClose(latestTarget.current.missing?contact.hex:undefined);}
  return <section className={`sky-finder camera-surface ${!approximate&&guidance?.aligned?'is-aimed':''}`} aria-label="Find a plane in the sky">
   <video style={{transform:'scale('+zoom.digital+')'}} ref={video} className="sky-camera" aria-hidden={!cameraReady} playsInline muted autoPlay aria-label="Rear camera preview"/>{pending&&<img className="sky-captured" src={pending.photo} alt="The plane picture you took"/>}
   {!started&&!pending&&<div className="sky-camera-placeholder" aria-hidden="true"><Plane size={115}/></div>}
-  <header className="sky-hunt-header"><button onClick={()=>{stop();onClose();}} aria-label="Close sky guide"><X size={27}/></button><span><strong>{kind}</strong>{model!==kind&&<small>{model}</small>}</span></header>
+  <header className="sky-hunt-header"><button onClick={leave} aria-label="Close sky guide"><X size={27}/></button><span><strong>{kind}</strong>{model!==kind&&<small>{model}</small>}</span></header>
   {!started&&!pending?<div className="sky-start">
    <span className="sky-explorer-seal"><Crosshair size={70}/></span>
    <h1>Ready to spot?</h1>
@@ -264,7 +267,7 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
      {approximate&&!needsNorth&&<p>{spotting.code==='low'?'Low on the horizon':'Far away • It may look like a dot.'}</p>}
      {!approximate&&guidance?.aligned&&<p>{high?'It might be too tiny to see!':'Can you see the plane?'}</p>}
      {needsNorth&&spotting.guide&&<p>Then tilt the phone up.</p>}
-     {!guidance&&spotting.guide&&look&&<p>Point the phone {cardinal(look.bearing)}</p>}
+     {!guidance&&spotting.guide&&!needsNorth&&!sensorDenied&&<p>Turn the phone slowly</p>}
      {showAnother&&<p>{cameraReady?'See it? Take a picture!':spotting.message}</p>}
     </div>
    </div>}
@@ -273,7 +276,7 @@ export default function SkyFinder({contact,observedAt,permission,onClose,onColle
     {error&&<p className="sky-save-error"  role="alert">{error}</p>}
     {sampling?<button className="sky-shutter" disabled><BurstProgress count={frameCount}/></button>:pending?<button className="sky-shutter" disabled={collecting} onClick={()=>keep(pending)}><Camera size={29}/>{collecting?'Looking…':'Check photo'}</button>:<>
      {needsLocation&&!locationPending&&!starting&&<button className="sky-choose-plane" onClick={watchLocation}><LocateFixed size={23}/>Find our spot</button>}
-     {showAnother&&!cameraReady&&<button className="sky-choose-plane" onClick={()=>{stop();onClose();}}><Plane size={23}/>Back to the sky</button>}
+     {showAnother&&!cameraReady&&<button className="sky-choose-plane" onClick={leave}><Plane size={23}/>Back to the sky</button>}
      {(!showAnother||cameraReady)&&<button className="sky-shutter" disabled={collecting||cameraStarting||starting&&!cameraReady} onClick={cameraReady?capture:cameraFailed?()=>file.current?.click():openCamera}><Camera size={28}/>{cameraReady?'Take picture!':cameraStarting?'Opening camera…':cameraFailed?'Use phone camera':'Open camera'}</button>}
      {cameraFailed&&!showAnother&&<p className="sky-guide-status">Let’s try the phone camera.</p>}
     </>}

@@ -5,12 +5,15 @@ import {createRequire} from 'node:module';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {makeTour,tourCamera} from '../lib/family-trip.ts';
-import {scenicDip,passRate} from '../lib/flight-scenery.ts';
+import {scenicDip,scenicTime,passRate} from '../lib/flight-scenery.ts';
 
 const code=buildSync({stdin:{contents:`
  export {default as GiftFlight,FirstCard} from './components/gift-flight';
  export {starterDeck} from './lib/sample-hangar';
- export {FlightArrival} from './components/flight-view';
+ export {practiceTrip} from './lib/airfields';
+ export {routeNames} from './lib/gifts';
+ export {FlightArrival,default as FlightView} from './components/flight-view';
+ export {padInput} from './components/flight-controls';
  export {default as CollectorHome} from './components/collector-home';
  `,resolveDir:'.'},bundle:true,format:'cjs',platform:'node',jsx:'automatic',
  external:['react','react-dom','lucide-react'],write:false}).outputFiles[0].text;
@@ -19,6 +22,21 @@ new Function('module','require',code)(mod,createRequire(import.meta.url));
 const {GiftFlight,CollectorHome,FlightArrival,FirstCard,starterDeck}=mod.exports;
 const gift={name:'Mia',id:'1122334455667788',pilot:'13000',cards:['N9643C','H47'],route:1};
 const render=(component,props)=>renderToStaticMarkup(createElement(component,props));
+
+test('an idle emblem tap is silent and moving back to center clears an active turn',()=>{
+ const {padInput}=mod.exports;
+ assert.equal(padInput(0,0,false),null);
+ assert.equal(padInput(0,-.081,false),null);
+ assert.ok(padInput(.5,0,false).x>0);
+ assert.deepEqual(padInput(0,0,true),{x:0,y:0});
+ assert.deepEqual(padInput(2,0,false),{x:1,y:0});
+});
+
+test('the cockpit can return to boarding on first launch and the card on replay',()=>{
+ const props={fixes:[],practice:true,initialTrip:1,initialMode:'cockpit',guided:true,name:'Devil Dog',kind:'vintage',onBack(){},onHome(){}};
+ assert.match(render(mod.exports.FlightView,{...props,backLabel:'Back to boarding'}),/aria-label="Back to boarding"/);
+ assert.match(render(mod.exports.FlightView,props),/aria-label="Back to card"/);
+});
 
 test('first open presents a personalized boarding card before any online scenery',()=>{
  const html=render(GiftFlight,{gift,home(){}});
@@ -36,11 +54,15 @@ test('returning pilots can replay and reach all four adventures',()=>{
 });
 
 test('only the last chapter offers the personalized card, Home and replay',()=>{
- const props={name:'Devil Dog',arrival:{captain:gift.name,image:'./cards/devil-dog.jpg',open(){}},onHome(){},restart(){}};
+ const props={name:'Devil Dog',arrival:{captain:gift.name,pilot:gift.pilot,image:'./cards/devil-dog.jpg',open(){}},onHome(){},restart(){}};
  const before=render(FlightArrival,{...props,advance:{label:'Grandparents',go(){}}});
  assert.match(before,/Next stop · Grandparents/);
  assert.doesNotMatch(before,/My first card|Nice flying|Fly again/);
  const final=render(FlightArrival,props);
+ assert.match(final,/pilot-badge/);
+ const demo=render(FlightArrival,{...props,arrival:{captain:'',open(){}}});
+ assert.match(demo,/Nice flying, Captain!/);
+ assert.doesNotMatch(demo,/pilot-badge|Mia/);
  for(const word of ['Captain Mia','My first card','Devil Dog','Home','Fly again'])assert.ok(final.includes(word),word);
 });
 
@@ -61,6 +83,26 @@ test('guided scenic windows move gradually and return to the horizon',()=>{
  assert.ok(values.every((v,i)=>!i||Math.abs(v-values[i-1])<.16));
  assert.equal(passRate(undefined,20,20,100),1);
  assert.equal(passRate(undefined,60,20,100),.62);
+});
+
+test('the scenic clock eases past each destination without skipping, changing duration or moving the midpoint',()=>{
+ const {routeNames,practiceTrip}=mod.exports;
+ for(const [index,name] of routeNames.entries()){
+  for(const kind of ['prop','jet','helicopter']){
+   const {fixes}=practiceTrip(index,kind);
+   const start=fixes[0].time,end=fixes.at(-1).time;
+   const step=(end-start)/1000;
+   const at=i=>scenicTime(start+i*step,start,end);
+   assert.equal(at(0),start);
+   assert.ok(Math.abs(at(500)-(start+end)/2)<1e-10);
+   assert.equal(scenicTime(end,start,end),end);
+   assert.ok(at(501)-at(500)<.66*step,name);
+   for(let i=1;i<=1000;i++){
+    const rate=(at(i)-at(i-1))/step;
+    assert.ok(rate>=.64&&rate<=1.36,name+' '+rate);
+   }
+  }
+ }
 });
 
 test('a slow map only stretches the pass briefly and camera and pin agree on the side',()=>{

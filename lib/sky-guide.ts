@@ -105,6 +105,13 @@ export function aimAt(direction:Vector,basis:CameraBasis,heightKnown=true,zoom=1
 }
 export function cardinal(bearing:number){return ['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(wrap(bearing)/45)%8];}
 
+// Near the zenith a tiny position change can reverse a compass hint.
+export function skyHint(bearing:number,elevation:number|null){
+ if(elevation==null||!Number.isFinite(bearing)||!(elevation>0&&elevation<=90))return '';
+ if(elevation>=75)return 'Look overhead';
+ return 'Look '+cardinal(bearing);
+}
+
 /** Approximate search-area overlay, not a detected object or calibrated lens. */
 export function skyMarker(aim:ReturnType<typeof aimAt>,zoom=1,aspect=1){
  const {x,y}=viewOffset(aim.horizontal,aim.vertical,zoom,aspect);
@@ -180,6 +187,8 @@ export function advanceSkyTarget(previous:SkyTarget,report:{contact?:Contact|nul
  if(observedAt==null||!Number.isFinite(observedAt)||observedAt<previous.observedAt||observedAt>now+5)return previous;
  if(contact===null)return {...previous,observedAt,missing:true};
  if(!contact||contact.hex!==previous.contact.hex)return previous;
+ if(previous.contact.registration&&contact.registration&&previous.contact.registration!==contact.registration)
+  return {...previous,observedAt,missing:true};
  const at=positionTime(contact,observedAt);
  if(!Number.isFinite(at)||at>now+5||at<positionTime(previous.contact,previous.observedAt)||
     previous.missing&&at<=previous.observedAt)return previous;

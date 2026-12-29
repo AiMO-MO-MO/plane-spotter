@@ -4,6 +4,14 @@ import type {Stick} from '../lib/steering';
 import type {ControlKind} from '../lib/control-kind';
 
 const neutral={x:0,y:0};
+// Tapping the central emblem isn't steering. Once the stick has moved,
+// send a neutral command when it returns so the last turn doesn't stick.
+export function padInput(x:number,y:number,engaged:boolean):Stick|null{
+ const radius=Math.hypot(x,y);
+ if(radius<=.12)return engaged?neutral:null;
+ const gain=Math.min(1,(radius-.12)/.88)/radius;
+ return {x:x*gain,y:y*gain};
+}
 const directions=[
  {name:'Up',x:0,y:1},{name:'Right',x:1,y:0},
  {name:'Down',x:0,y:-1},{name:'Left',x:-1,y:0}
@@ -53,26 +61,27 @@ function Handle({kind,position:{x,y}}:{kind:ControlKind;position:Stick}){
 
 export default function FlightControls({kind,push,release,reset}:{kind:ControlKind;push:(s:Stick)=>void;release:()=>void;reset:()=>void}){
  const pointer=useRef<number|null>(null);
+ const engaged=useRef(false);
  const keys=useRef(new Set<string>());
  const [position,setPosition]=useState(neutral);
  const pulse=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const latest=useRef({push,release});latest.current={push,release};
  function command(s:Stick){
+  engaged.current=!!(s.x||s.y);
   setPosition(s);
   latest.current.push(s);
  }
  function stop(){
   clearTimeout(pulse.current);pointer.current=null;keys.current.clear();
-  setPosition(neutral);latest.current.release();
+  engaged.current=false;setPosition(neutral);latest.current.release();
  }
  function move(e:PointerEvent<HTMLDivElement>){
   if(e.pointerId!==pointer.current)return;
   const box=e.currentTarget.getBoundingClientRect();
   const x=(e.clientX-box.left-box.width/2)/Math.min(83,box.width*.38);
   const y=(box.top+box.height/2-e.clientY)/(box.height*.39);
-  const radius=Math.hypot(x,y);
-  const gain=radius<.08?0:Math.min(1,(radius-.08)/.92)/radius;
-  command({x:x*gain,y:y*gain});
+  const input=padInput(x,y,engaged.current);
+  if(input)command(input);
  }
  useEffect(()=>{
   function key(e:KeyboardEvent){

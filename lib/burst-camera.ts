@@ -87,6 +87,11 @@ export async function captureBurst(video:HTMLVideoElement,digital:number,sample:
       clearTimeout(poll);
       callback=undefined;
       if(time-info.presentationTime>100)return schedule();
+      // A few camera drivers expose callbacks but omit the counters.
+      // Require independently measured playback progress in that case.
+      if(!Number.isFinite(info.mediaTime)||!Number.isFinite(info.presentedFrames)){
+       useCallbacks=false;return tick();
+      }
       tick(info);
      });
      // A live stream can expose the callback API but stop sending events.

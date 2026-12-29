@@ -29,7 +29,7 @@ import {lookupArea,sightingPlace} from "../lib/location-privacy.mjs";
 import {radarFeed} from "../lib/radar-feed.mjs";
 import {skyChoices,radarChoices} from "../lib/sky-guide";
 import {planeDiscovery} from "../lib/plane-discovery";
-import {flightForCard,photoTraffic,radarWindow,sightingTrack,snapshotTrack} from "../lib/sighting";
+import {flightForCard,photoTraffic,radarWindow,shutterTraffic,sightingTrack,snapshotTrack} from "../lib/sighting";
 import {currentPlace,radarLocation,recentRadarArea,forgetGuideFix,recentSpotPlace,recentGuideFix} from "../lib/current-place";
 import SkyFinder,{type SkyPhoto} from "./sky-finder";
 import {collectPlanes,findCollected,withStarters,favoriteKeys,type CollectedPlane,type Sighting} from "../lib/collection";
@@ -100,12 +100,15 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
  const [spotPlace,setSpotPlace]=useState<SpotPlace|null>(null);
  const [place,setPlace]=useState<SpotPlace>({...HOME}),[photo,setPhoto]=useState(""),[capture,setCapture]=useState("");
  const scans=useRef<ReturnType<typeof radarWindow>>([]);
- const forgetScans=()=>{scans.current=[];};
+ const scanExpiry=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const forgetScans=()=>{clearTimeout(scanExpiry.current);scans.current=[];};
+ function rememberScan(report:Parameters<typeof radarWindow>[1]){
+  scans.current=radarWindow(scans.current,report);
+  clearTimeout(scanExpiry.current);
+  scanExpiry.current=setTimeout(forgetScans,90000);
+ }
  const [reports,setReports]=useState<Contact[]>([]);
- useEffect(()=>{
-  const expire=setTimeout(forgetScans,90000);
-  return ()=>clearTimeout(expire);
- },[reports]);
+ useEffect(()=>forgetScans,[]);
  const [focus,setFocus]=useState<string>();
  const focusHex=useRef<string|undefined>(undefined),activeUntil=useRef(0),nextScan=useRef(0);
  const [scanning,setScanning]=useState(false);
@@ -245,11 +248,11 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
    if(recent&&Math.abs(recent.observedAt-at)<=20&&
       (radarFeed.wait()||Math.abs(recent.observedAt-at)<=5))return recent;
    const fresh=await radarFeed.scan(where).catch(()=>null);
-   if(fresh&&Math.abs(fresh.observedAt-at)<=25&&fresh.contacts.length)return fresh;
+   if(fresh&&Math.abs(fresh.observedAt-at)<=25)return fresh;
    if(recent&&Math.abs(recent.observedAt-at)<=20)return recent;
   }
   if(document.hidden)throw Error('Paused');
-  if(at!==undefined)return {contacts:photoTraffic(scans.current,where.lat,where.lon,at),observedAt:at};
+  if(at!==undefined)return null;
   throw Error('No live radar');
  }
  async function refresh(mode:'tap'|'auto'|'locate'='tap'){
@@ -269,6 +272,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
    const where=location.place;
    const d=await lookup(where);
    if(id!==nearbyRequestId.current||document.hidden)return;
+   if(!d)throw Error('No live radar');
    setPlace(where);
    const contacts:Contact[]=(d.contacts||[]).map(withMuseumType);
    const altitude=recentGuideFix()?.altitude??(mode!=="locate"&&where.lat===place.lat&&where.lon===place.lon?radarAltitude:null);
@@ -277,7 +281,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
    const result=radarChoices(skyChoices(contacts,observer,d.observedAt,Date.now()/1000,p=>planeDiscovery(p).label),focusHex.current);
    focusHex.current=result.feature?.plane.hex;
    setFocus(focusHex.current);
-   scans.current=radarWindow(scans.current,{contacts,observedAt:d.observedAt});
+   rememberScan({contacts,observedAt:d.observedAt,grounded:d.grounded});
    setReports(contacts);
    const focus=result.feature;
    if(focus&&!focus.plane.type&&focus.plane.hex){
@@ -323,19 +327,20 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
   const comparison=compare(input.photo,input.focus);
   const lookupResult=await traffic;
   if(id!==requestId.current)return;
-  // Combine the current direct feed with the last radar scan when it brackets
-  // this shutter. Keep the archive's own interpolation if it already has one.
+  // Only actual area reports enter the window. A fallback estimate is
+  // never reinserted as a fresh observation on the next photo.
   const observer=clues.origin??input.place;
-  const recent=observedAt!=null&&Math.abs(at-observedAt)<=45&&!document.hidden?
-   radarWindow(scans.current,{contacts:reports,observedAt}):[];
-  const snapshots=lookupResult?.contacts&&Number.isFinite(lookupResult.observedAt)?
-   [...recent,lookupResult]:recent;
-  const direct=lookupResult?.source==='AvioADSB';
-  const windowAtShot=direct&&lookupResult.contacts.length&&lookupResult.observedAt>=(observedAt??0)?
-   radarWindow(recent,lookupResult):snapshots;
-  const contacts:Contact[]=observer&&(direct||!lookupResult?.contacts?.length)?
-   photoTraffic(windowAtShot,observer.lat,observer.lon,at):[...(lookupResult?.contacts||[])];
-  if(hunt?.aligned&&hunt.contact.positionAt!=null&&Math.abs(at-hunt.contact.positionAt)<=30){
+  if(lookupResult&&!document.hidden)rememberScan(lookupResult);
+  const windowAtShot=!document.hidden?scans.current:[];
+  const landed=[...(lookupResult?.grounded??[]),...(hunt?.grounded?[hunt.contact.hex]:[])];
+  const dropped=hunt&&lookupResult&&lookupResult.observedAt>=(hunt.contact.positionAt??Infinity)&&
+   !lookupResult.contacts.some((p:Contact)=>p.hex===hunt.contact.hex);
+  const {live:contacts,missing}=observer&&Number.isFinite(at)&&!document.hidden?
+   shutterTraffic(windowAtShot,observer.lat,observer.lon,at,hunt&&(hunt.lost||dropped)?hunt.contact:undefined,landed):
+   {live:[] as Contact[],missing:[] as Contact[]};
+  const followed=hunt&&!document.hidden&&!landed.includes(hunt.contact.hex)&&!hunt.lost&&!dropped&&
+   !contacts.some(p=>p.hex===hunt.contact.hex&&p.registration&&hunt.contact.registration&&p.registration!==hunt.contact.registration);
+  if(followed&&hunt.aligned&&hunt.contact.positionAt!=null&&Math.abs(at-hunt.contact.positionAt)<=30){
    clues.lock=hunt.contact.hex;
    const index=contacts.findIndex(c=>c.hex===hunt.contact.hex);
    if(index<0)contacts.push(hunt.contact);
@@ -349,8 +354,8 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
   }
   // Keep a slow first model download from delaying an unambiguous distant sighting.
   for(let i=0;i<contacts.length;i++)contacts[i]=withMuseumType(contacts[i]);
-  const {guess:distant,note}=assessPhotoDot(input.dot,contacts,at,clues,family);
-  const pick=hunt?guidedRadarPick(hunt.contact,!!hunt.aimed,at,clues):undefined;
+  const {guess:distant,note}=assessPhotoDot(input.dot,contacts,at,clues,family,missing.map(withMuseumType));
+  const pick=followed?guidedRadarPick(hunt.contact,!!hunt.aimed,at,clues):undefined;
   const shutter:ShutterEvidence={
    note,snapshots:windowAtShot,
    radar:radarClue(contacts,at,clues,family),hasDot:!!input.dot,
@@ -359,7 +364,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
     (clues.direction?.compassError==null||clues.direction.compassError>=0&&clues.direction.compassError<=12),
    picture:input.photo,capture:input.capture,contacts,alignment:evidence(contacts,at,clues),
    tiny:!!clues.late||!!input.dot&&!!(input.dot.faint||input.dot.pixels<6||clues.motion||clues.conflict),
-   guided:hunt&&(hunt.aligned||pick)?{hex:hunt.contact.hex,track:hunt.track,pick}:undefined
+   guided:followed&&(hunt.aligned||pick)?{hex:hunt.contact.hex,track:hunt.track,pick}:undefined
   };
   pendingCatch.current=null;
   await finishMatch(id,shutter,comparison,distant);
@@ -425,6 +430,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
   const plane=await details(p);
   if(id!==requestId.current)return;
   const local=from==='today'&&p.hex&&p.positionAt!=null?snapshotTrack(scans.current,p.hex,p.positionAt):guided;
+  if(from==='identify')forgetScans();
   setFixes(local);setSelected({...plane,matchNote,radarPick,suggested:!radarPick&&from==='identify',timeUnknown:from==='identify'&&!photoTime});setBack(from);setScreen('card');setBusy(false);setStatus('');
  }
  function replayPast(sighting:Sighting){
@@ -573,7 +579,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
    onChoose={choosePlane} onFind={huntPlane} onMeet={()=>feature&&openPlane(feature.plane)} onRefresh={()=>refresh()} onLocate={()=>refresh('locate')}
    busy={busy} scanning={scanning} wait={skyWait} message={busy?status:error||(scanning?'Searching…':!looked?'Ready to look?':reports.length?'Let’s scan again!':'Quiet sky!')}/>
  </div>}
- {screen==="hunt"&&skyTarget&&<SkyFinder {...skyTarget} onClose={()=>{setSkyTarget(null);navigate("today");}} onCollect={collectSkyPhoto} preparePhoto={async f=>(await readPicture(f)).photo}/>}
+ {screen==="hunt"&&skyTarget&&<SkyFinder {...skyTarget} onClose={missing=>{if(missing)setReports(rows=>rows.filter(p=>p.hex!==missing));setSkyTarget(null);navigate("today");}} onCollect={collectSkyPhoto} preparePhoto={async f=>(await readPicture(f)).photo}/>}
  {screen==="card"&&selected&&<>{savedNotice&&!replay&&<div className="saved-notice" role="status">{savedNotice}</div>}{!replay?<AircraftCard savedId={savedId} onRemove={removePhoto} plane={selected} collected={collected} past={!!savedNotice||back==="logbook"||back==="identify"&&Date.parse(capture)<Date.now()-180000} busy={busy} saved={saved} onSave={save} onFindSky={cardTarget?huntPlane:undefined} onFly={openReplay} onPast={replayPast} photo={back==="identify"&&!saved?photo:undefined} capturedAt={back==="identify"||savedNotice?capture:undefined} place={back==="identify"?sightingPlace(spotPlace)?.label:undefined}/>:<section className="flight-adventure"><FlightView onBack={()=>{setReplay(false);}} onHome={()=>{setReplay(false);navigate("home");}} typeCode={cardProfile(selected).type} fixes={olderFlight?.track??fixes} kind={planeDiscovery(selected).icon} name={cardProfile(selected).nickname||cardProfile(selected).name} initialMode={olderFlight?"map":"cockpit"} practice={practiceMode} sightingTime={olderFlight?Date.parse(olderFlight.capturedAt)/1000:capture&&(back==="identify"||back==="logbook"||savedNotice)?Date.parse(capture)/1000:undefined}/></section>}</>}
  {screen==="logbook"&&<CollectionShelf favorites={favorites} onFavorite={toggleHeart} filter={filter} onFilter={setFilter} cards={collection} onSpot={startSpotting} onOpen={openCollected}/>}
  {screen==="logbook"&&<ParentTools/>}

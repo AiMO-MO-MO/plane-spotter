@@ -4,6 +4,13 @@ import type {Fix} from './planes';
 // In the welcome ride, ease the view below the horizon during the scenic
 // pass, then lift it back up. Never override an intentional steering input.
 const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+// On the welcome routes leave a little longer for departure, the middle
+// flyby and the final view. The movie clock and its end points stay fixed.
+export function scenicTime(t:number,start:number,end:number){
+ if(t<=start||t>=end)return t;
+ const turn=4*Math.PI;
+ return t-.36*(end-start)*Math.sin(turn*(t-start)/(end-start))/turn;
+}
 export function scenicDip(progress:number){
  return 12*ease((progress-.16)/.22)*ease((.9-progress)/.22);
 }
@@ -39,8 +46,9 @@ export function pocketMap(fixes:Fix[],tour?:Tour){
 
 // Start only one base map. Slow metadata can fall back to streets once;
 // a late response must not replace a working map mid-flight.
-export function sceneryStart(streets:()=>void,show:()=>void){
+export function sceneryStart(streets:()=>void,show:()=>void,waitForFrame=false){
  let active=true,layer=false,visible=false;
+ let frames=0,graceOver=false;
  const reveal=()=>{
   if(!active||visible)return;
   clearTimeout(revealTimer);
@@ -53,17 +61,19 @@ export function sceneryStart(streets:()=>void,show:()=>void){
   add();
   layer=true;
   // On a busy connection keep the sketch for only a short time.
-  revealTimer=setTimeout(reveal,1250);
+  revealTimer=setTimeout(()=>{
+   graceOver=true;
+   if(!waitForFrame||frames>=2)reveal();
+  },1250);
  }
  const fallback=()=>attach(streets);
  const layerTimer=setTimeout(fallback,1600);
  // Wait for the first useful frame, but never indefinitely.
  let revealTimer:ReturnType<typeof setTimeout>|undefined;
  // The frame that installed the layer can still describe the previous globe.
- let frames=0;
  return {
   attach,fallback,
-  rendered:(ready:boolean)=>{if(layer&&++frames>=2&&ready)reveal();},
+  rendered:(ready:boolean)=>{if(layer&&++frames>=2&&(ready||graceOver))reveal();},
   dispose:()=>{
    active=false;
    clearTimeout(layerTimer);

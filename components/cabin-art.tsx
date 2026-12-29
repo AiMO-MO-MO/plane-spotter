@@ -17,10 +17,10 @@ const cabins=new Map<string,Cabin>([
  ['C152',{kind:'front',parts:[['Two seats','Just two seats! One for the student and one for the teacher.',Armchair],['Yokes','Two little steering wheels! The teacher can help the student steer.',UsersRound],glass,panel]}],
  ['B25',{kind:'front',parts:[['Pilots','Peek into the front of the B-25. The pilot and copilot sit next to each other.',Armchair],['Yokes','Find the two handles. Either pilot can tip the wings with a yoke.',UsersRound],glass,panel]}],
  ['H47',{kind:'cargo',parts:[
-  ['Ramp','The back opens into a ramp. Tap Cargo to roll a box aboard.',DoorOpen],
-  ['Cargo','Room for another box! Tap Straps to hold the boxes still.',Box],
-  ['Straps','Find the big X on each box. Straps hold the load in place as the helicopter flies.',PackageCheck],
-  ['Cockpit','The pilots sit up front. Can you find their big windows?',PanelsTopLeft]
+  ['Ramp','Ramp down! One box is in. Tap the next box to slide it aboard.',DoorOpen],
+  ['Cargo','Two boxes aboard! Tap a box to fasten the straps.',Box],
+  ['Straps','X marks the spot! The straps keep the boxes still. Tap Cockpit to get ready.',PackageCheck],
+  ['Cockpit','Ramp shut. Cargo snug. The pilots up front are ready to go!',PanelsTopLeft]
  ]}]
 ]);
 export const cabinFor=(code:string)=>cabins.get(code);
@@ -45,10 +45,11 @@ export default function CabinArt({code,cabin,active,pick}:Props){
     <rect x="12" y="85" width="84" height="66" stroke="none" fill="transparent"/>
    </g>
    <rect x="101" y="93" width="148" height="60" rx="6" fill={ink}/>
-   <g onClick={()=>pick(0)}><path className={active===0?'ramp-drop':''} d="M248 154L322 178H336L252 146Z" fill={tint(0,cream)}/>
+   <g onClick={()=>pick(0)}>{active===3?<path d="M248 154L260 100L251 96L240 154Z" fill={cream}/>:<path className={active===0?'ramp-drop':''} d="M248 154L322 178H336L252 146Z" fill={tint(0,cream)}/>}
     <rect x="249" y="122" width="90" height="81" stroke="none" fill="transparent"/></g>
-   {[116,185].map((x,i)=>i===1&&active===0?null:<g key={x} className={i&&active===1?'cargo-slide':''} onClick={()=>pick(active===1?2:1)}>
-    <rect x={x} y="104" width="52" height="46" rx="4" fill={tint(1,'#ed9562')}/>
+   {active===0&&<path d="M316 105H266L280 91M266 105L280 119" stroke={ink} strokeWidth="6" fill="none"/>}
+   {[116,185].map((x,i)=><g key={x} transform={i&&active===0?'translate(95 22)':undefined} className={i&&active===1?'cargo-slide':''} onClick={()=>pick(active===0?1:active===1?2:3)}>
+    <rect x={x} y="104" width="52" height="46" rx="4" fill={active===0&&i?gold:tint(1,'#ed9562')}/>
     <path d={'M'+(x+17)+' 104v15h18v-15'} fill={cream}/>
     {active>=2&&<path d={'M'+x+' 104l52 46m0 -46l-52 46'} stroke={tint(2,cream)} strokeWidth="6"/>}
    </g>)}

@@ -49,6 +49,19 @@ test('leaving a flight prevents delayed imagery and visibility changes',t=>{
  t.mock.timers.tick(4000);
  assert.deepEqual(events,['street']);
 });
+test('a guided flight keeps the sketch past the timer if there is no new map frame',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ let revealed=0;
+ const scene=sceneryStart(()=>{},()=>revealed++,true);
+ scene.attach(()=>{});
+ scene.rendered(true);
+ t.mock.timers.tick(3000);
+ assert.equal(revealed,0);
+ scene.rendered(false);
+ scene.rendered(true);
+ assert.equal(revealed,1);
+ scene.dispose();
+});
 test('detail is restored before each destination, on pause and on the map',()=>{
  const t=makeTour([{lat:30.1945,lon:-97.6699,label:'Airport'},{lat:30.266,lon:-97.77,label:'Park'},{lat:30.69,lon:-97.75,label:'Lake'}]);
  const cruise=(t.marks[0].at+t.marks[1].at)/2;

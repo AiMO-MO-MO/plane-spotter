@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type RefObject} from 'react';
-import {clampZoom} from '../lib/camera-frame';
+import {clampZoom,lensStep} from '../lib/camera-frame';
 
 export function useCameraZoom(video:RefObject<HTMLVideoElement|null>,ready:boolean,frozen=false){
  const [zoom,setZoom]=useState(1),[lens,setLens]=useState(1);
@@ -39,16 +39,21 @@ export function useCameraZoom(video:RefObject<HTMLVideoElement|null>,ready:boole
  useEffect(()=>{
   if(!ready||frozen)return;
   const track=(video.current?.srcObject as MediaStream|null)?.getVideoTracks()[0];
-  const range=(track?.getCapabilities?.() as {zoom?:{min:number;max:number;step?:number}}|undefined)?.zoom;
-  if(!track||!range||range.min>1||range.max<=1)return;
-  const step=range.step||.01;
-  const value=Math.max(1,Math.min(range.max,range.min+Math.round((zoom-range.min)/step)*step));
+  if(!track)return;
+  let value:number|undefined;
+  try{
+   const capabilities=track.getCapabilities?.() as {zoom?:{min:number;max:number;step?:number}}|undefined;
+   value=lensStep(zoom,capabilities?.zoom);
+   if(value==null)return;
+   const actual=(track.getSettings?.() as {zoom?:number}|undefined)?.zoom;
+   if(actual&&actual>=1&&Number.isFinite(actual))setLens(actual);
+  }catch{return;}
   const timer=setTimeout(async()=>{
    try{
     await track.applyConstraints({advanced:[{zoom:value} as MediaTrackConstraintSet]});
     if((video.current?.srcObject as MediaStream|null)?.getVideoTracks()[0]!==track)return;
     const actual=(track.getSettings() as {zoom?:number}).zoom;
-    if(actual&&actual>=1)setLens(actual);
+    if(actual&&actual>=1&&Number.isFinite(actual))setLens(actual);
    }catch{/* Continue with the centered crop when a camera declines hardware zoom. */}
   },140);
   return()=>clearTimeout(timer);

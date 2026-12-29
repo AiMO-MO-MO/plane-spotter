@@ -1,6 +1,8 @@
 "use client";
 import {useRef,useState} from 'react';
-import {ScanSearch,X,Camera,Plane,Helicopter,Ruler} from 'lucide-react';
+import SkyStory from './sky-story';
+import {skyStory} from '../lib/sky-stories';
+import {BookOpen,ScanSearch,X,Camera,Plane,Helicopter,Ruler} from 'lucide-react';
 import {type GuidePlane} from '../lib/texas-guide';
 import {referenceSize} from '../lib/reference-size';
 import MotorButton,{motorFor} from './motor-button';
@@ -39,11 +41,13 @@ type Props={engines?:string;type?:string;model?:GuidePlane;photo?:PhotoTour;name
 export default function PartsBoard({engines,type,model,photo,name,heli}:Props){
  const dialog=useRef<HTMLDialogElement>(null);
  const [opened,show]=useState(false);
- const [view,change]=useState<'photo'|'model'|'size'>('photo');
+ const [view,change]=useState<'photo'|'model'|'size'|'story'>('photo');
  const span=model?.spanFt??referenceSize(type)?.[0];
  const motor=motorFor(model,heli,engines);
  const Icon=heli?Helicopter:Plane;
  const special=type&&modelLessons(type)?type:undefined;
+ const code=model?.code||special||'';
+ const story=opened?skyStory(code,model):undefined;
  if(!model&&!photo&&!special)return null;
  return <>
   <button className="parts-launch" onClick={()=>{change(special||!photo?'model':'photo');show(true);dialog.current?.showModal();}}><ScanSearch size={25}/>Explore parts</button>
@@ -53,12 +57,13 @@ export default function PartsBoard({engines,type,model,photo,name,heli}:Props){
      {opened&&motor&&<MotorButton key={motor} kind={motor}/>}
      <button aria-label="Back to card" onClick={()=>dialog.current?.close()}><X size={28}/></button>
     </header>
-    {opened&&(!!span||!!photo&&!!(model||special))&&<div className="part-switch" role="group" aria-label="Choose an activity">
+    {opened&&(story||!!span||!!photo&&!!(model||special))&&<div className="part-switch" role="group" aria-label="Choose an activity">
      {photo&&<button aria-pressed={view==='photo'} onClick={()=>change('photo')}><Camera size={21}/>Photo</button>}
      {(model||special)&&<button aria-pressed={view==='model'} onClick={()=>change('model')}><Icon size={22}/>Model</button>}
      {!!span&&<button aria-pressed={view==='size'} onClick={()=>change('size')}><Ruler size={21}/>Size</button>}
+     {story&&<button aria-pressed={view==='story'} onClick={()=>change('story')}><BookOpen size={21}/>Story</button>}
     </div>}
-    {opened&&(span&&view==='size'?<CompareSpan feet={span} heli={heli}/>:photo&&view==='photo'?<PhotoExplorer photo={photo} name={name}/>:special?<SpecialModel code={special}/>:model?<AircraftExplorer model={model} tour={jetTour(model)}/>:null)}
+    {opened&&(story&&view==='story'?<SkyStory code={code} model={model} story={story}/>:span&&view==='size'?<CompareSpan feet={span} heli={heli}/>:photo&&view==='photo'?<PhotoExplorer photo={photo} name={name}/>:special?<SpecialModel code={special}/>:model?<AircraftExplorer model={model} tour={jetTour(model)}/>:null)}
    </div>
   </dialog>
  </>;

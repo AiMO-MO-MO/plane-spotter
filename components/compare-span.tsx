@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {BusFront,CarFront,Eye} from 'lucide-react';
+import {BusFront,CarFront,Eye,Plane,Star} from 'lucide-react';
+import {guidePlane} from '../lib/texas-guide';
 
 // Illustrative vehicles of fixed lengths. Both rows use the same pixels per foot.
 // Rotor span means one disk's diameter, not helicopter length or both disks combined.
@@ -25,7 +26,48 @@ function Vehicle({bus}:{bus:boolean}){
  </g>;
 }
 
+// Use the same scale for both rows. Keep the rotor comparison to a single disk.
+export function spanPair(feet:number){
+ const example=guidePlane(feet<70?'B738':'C172')!;
+ const scale=300/Math.max(feet,example.spanFt);
+ return {example,width:feet*scale,other:example.spanFt*scale,winner:feet>example.spanFt?0:1};
+}
+export function WidthQuiz({feet,heli}:{feet:number;heli:boolean}){
+ const [guess,pick]=useState<number>();
+ const {example,width,other,winner}=spanPair(feet);
+ const name=example.code==='C172'?'Skyhawk':'737';
+ const labels=[heli?'One rotor':'My wings',name+' wings'];
+ const correct=guess===winner;
+ return <div className="width-quiz">
+  <strong>Which is wider?</strong>
+  {[width,other].map((size,i)=>{
+   const rotor=heli&&i===0;
+   return <button key={i} aria-pressed={guess===i} onClick={()=>pick(i)}>
+    <span>{labels[i]}{guess!==undefined&&' · '+Math.round(i?example.spanFt:feet)+' ft'}{correct&&winner===i&&<Star size={21} fill="#ffbe3f"/>}</span>
+    <svg viewBox="0 0 320 68" aria-hidden="true" stroke="#183d5c" strokeWidth="2.2" strokeLinejoin="round" fill={i?'#ffac48':'#3c91d3'}>
+     <path d="M10 35H310" stroke="#82b4cf" strokeDasharray="2 8"/>
+     <g transform={'translate(160 35) scale('+size/300+' '+Math.min(1,size/130)+')'}>
+      {rotor?<g>
+       <path d="M-150 -26H150M0 -26V-9" strokeWidth="7"/>
+       <path d="M-147 -26H147" stroke="orange" strokeWidth="3"/>
+       <rect x="-25" y="-13" width="50" height="40" rx="19"/>
+       <path d="M-18 7Q-16 -17 0 -4Q16 -17 18 7Z" fill="white"/>
+      </g>:<g>
+       <path d="M-5 -7L-4 -27H4L5 -7M-46 -17L0 -14L46 -17L41 -11H-41Z"/>
+       <path d="M-150 -11L0 2L150 -11L146 -2L0 16L-146 -2Z" fill="#fffcf6"/>
+       <circle r="24"/>
+       <path d="M-17 -8Q0 -20 17 -8L14 0Q0 -9 -14 0Z" fill="white"/>
+      </g>}
+     </g>
+    </svg>
+   </button>;
+  })}
+  <p aria-live="polite"><Eye size={22}/>{correct?(winner?'The '+name+' wins!':'You found the wider one!')+' Trace it from end to end.':guess===undefined?'Tap the longer picture.':'Look at the ends. Try the one that reaches farther!'}</p>
+ </div>;
+}
+
 export default function CompareSpan({feet,heli}:{feet:number;heli:boolean}){
+ const [quiz,play]=useState(false);
  const [bus,choose]=useState(feet>=30);
  const {count,width,vehicle,noun,length}=compareSpan(feet,bus);
  const feature=heli?'One spinning rotor':'These wings';
@@ -33,7 +75,7 @@ export default function CompareSpan({feet,heli}:{feet:number;heli:boolean}){
  const fit=Math.abs(gap)<1?'about as wide as':gap>0?'wider than':'a bit shorter than';
  const label=feature+' '+(heli?'is':'are')+' '+fit+' '+count+' '+noun+(count>1?' end to end':'')+'!';
  return <section className="span-game">
-  <svg viewBox="0 0 340 247" role="img" aria-label={feature+' · about '+Math.round(feet)+' feet across'} stroke="#143e63" strokeWidth="2.6" strokeLinecap="round">
+  {quiz?<WidthQuiz feet={feet} heli={heli}/>:<svg viewBox="0 0 340 247" role="img" aria-label={feature+' · about '+Math.round(feet)+' feet across'} stroke="#143e63" strokeWidth="2.6" strokeLinecap="round">
    <path d="M0 151H340V247H0Z" fill="#d1e5cb" stroke="none"/>
    <path d="M0 221H340V247H0Z" fill="#7398aa" stroke="none"/>
    <path d="M0 236H340" stroke="white" strokeDasharray="22 16" strokeWidth="4"/>
@@ -66,11 +108,12 @@ export default function CompareSpan({feet,heli}:{feet:number;heli:boolean}){
      <Vehicle bus={bus}/>
     </g>)}
    </g>
-  </svg>
+  </svg>}
   <div className="parts-tabs" role="group" aria-label="Compare with">
-   <button aria-pressed={bus} onClick={()=>choose(true)}><BusFront size={24}/>Bus</button>
-   <button aria-pressed={!bus} onClick={()=>choose(false)}><CarFront size={24}/>Car</button>
+   <button aria-pressed={!quiz&&bus} onClick={()=>{play(false);choose(true);}}><BusFront size={24}/>Bus</button>
+   <button aria-pressed={!quiz&&!bus} onClick={()=>{play(false);choose(false);}}><CarFront size={24}/>Car</button>
+   <button aria-pressed={quiz} onClick={()=>play(true)}><Plane size={24}/>Quiz</button>
   </div>
-  <p aria-live="polite" aria-atomic="true"><Eye size={22}/><span>{label} Each {bus?'bus':'car'} is {length} feet long.</span></p>
+  {!quiz&&<p aria-live="polite" aria-atomic="true"><Eye size={22}/><span>{label} Each {bus?'bus':'car'} is {length} feet long.</span></p>}
  </section>;
 }

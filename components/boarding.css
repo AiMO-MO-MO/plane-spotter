@@ -32,6 +32,7 @@ img.custom-badge{object-fit:contain;clip-path:circle(49%);aspect-ratio:1}
 .flight-key[open] summary:after{content:'−'}
 .flight-key>div{display:grid;gap:12px;padding-bottom:8px}
 .flight-key label{font-size:16px}
+.boarding-flight .key-note{font:500 15px/1.35 system-ui;color:#38536b;margin:8px 0 0}
 .boarding-flight .flight-key button.primary{font-size:20px;min-height:46px}
 .first-stops{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:-3px 0 12px}
 .first-stops span{display:flex;align-items:center;gap:3px;background:#ffebad;color:#5e421e;border-radius:14px;padding:4px 9px;font-size:15px}

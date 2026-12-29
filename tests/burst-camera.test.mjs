@@ -163,6 +163,23 @@ test('callback timestamps can start far below the media element clock',async t=>
  assert.equal((await shot).frames.length,5);
 });
 
+test('incomplete callback metadata can recover with advancing playback, never by timer alone',async t=>{
+ for(const advances of [true,false]){
+  const c=camera(t);
+  const shot=c.take();
+  if(advances)c.video.currentTime+=.16;
+  c.tick(1,NaN);
+  for(let i=0;i<5;i++){
+   if(advances)c.video.currentTime+=.16;
+   t.mock.timers.tick(160);
+  }
+  const result=await shot;
+  assert.equal(result.frames.length,advances?5:0);
+  assert.equal(result.photo,'photo1');
+  t.mock.timers.reset();
+ }
+});
+
 test('stalled callbacks switch once to measured playback with a bounded wait',async t=>{
  const c=camera(t);
  let count=100;

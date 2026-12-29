@@ -1,5 +1,17 @@
 export const clampZoom=(value:number)=>Number.isFinite(value)?Math.max(1,Math.min(4,value)):1;
 
+// An overshoot cannot be cropped back out. Round down to a supported
+// lens step, then let the centered digital crop cover the remainder.
+export function lensStep(request:number,range?:{min:number;max:number;step?:number}){
+ if(!range||!(range.min>0&&range.min<=1&&range.max>1&&Number.isFinite(range.max)))return;
+ const step=range.step??.01;
+ if(!(step>0&&Number.isFinite(step)))return;
+ const cap=Math.min(clampZoom(request),range.max);
+ const steps=Math.floor((cap-range.min)/step+1e-8);
+ const value=range.min+steps*step;
+ return Math.max(1,Math.min(cap,value));
+}
+
 // CSS object-fit:cover, center origin. A camera lens zoom is already in the stream.
 export function frameCrop(width:number,height:number,viewWidth:number,viewHeight:number,digital:number){
  const scale=Math.max(viewWidth/width,viewHeight/height)*clampZoom(digital);

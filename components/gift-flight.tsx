@@ -42,13 +42,16 @@ export default function GiftFlight({gift,home}:{gift:Gift;home:()=>void}){
  const [places,setPlaces]=useState<Stop[]>([]);
  const [tour,setTour]=useState<Tour>(),[code,setCode]=useState(''),[error,warn]=useState('');
  const [busy,wait]=useState(!!gift.tour);
+ const [temporary,setTemporary]=useState(false);
  async function unlock(value:string){
   if(!gift.tour)return;
   wait(true);warn('');
   try{
    const key=value.trim();
    const stops=await openRoute(gift.tour,gift.id,key);
-   setTour(makeTour(stops));setPlaces(stops);if(!preview)rememberRouteKey(gift.id,key);setCode('');
+   setTour(makeTour(stops));setPlaces(stops);
+   setTemporary(!preview&&!rememberRouteKey(gift.id,key));
+   setCode('');
   }catch{warn('That key didn’t open the flight. Try copying it again.');}
   finally{wait(false);}
  }
@@ -70,7 +73,8 @@ export default function GiftFlight({gift,home}:{gift:Gift;home:()=>void}){
  {screen!=='boarding'?<section className="flight-adventure">
    <FlightView typeCode={card.aircraft.type} kind={kind} name={card.title} fixes={[]} practice initialMode="cockpit" tour={tour}
     initialTrip={trip?.index} guided onComplete={markWelcomed} onHome={finish} onBack={()=>show(screen==='replay'?'card':'boarding')}
-    arrival={{captain:gift.name,image:photo?.image,open:()=>show('card')}}/>
+    backLabel={screen==='replay'?'Back to card':'Back to boarding'}
+    arrival={{captain:gift.name,pilot:gift.name?gift.pilot:undefined,image:photo?.image,open:()=>show('card')}}/>
   </section>:<section className="boarding" style={{'--uniform':colors[Number(gift.pilot[3])]} as React.CSSProperties}>
    {gift.name?<div className="captain-wings"><Wings/><Pilot code={gift.pilot}/><Wings/></div>:<img className="demo-emblem" src="./captain.webp" alt=""/>}
    <h1>{gift.name?'Captain '+gift.name:'Ready, Captain?'}</h1>
@@ -83,9 +87,11 @@ export default function GiftFlight({gift,home}:{gift:Gift;home:()=>void}){
     <strong>{card.title}</strong>
     {tour&&<div className="first-stops">{places.map((p,i)=><span key={i}><MapPin size={16}/>{p.label}</span>)}</div>}
     <button className="primary" disabled={busy} onClick={()=>show('flight')}><PlaneTakeoff/>{busy?'Opening…':'Fly!'}</button>
+    {temporary&&<p className="key-note" role="status">Flight unlocked! This browser couldn’t save the key. Keep it for next time.</p>}
     {locked&&!busy&&<details className="flight-key" open={preview||!!error}>
      <summary><KeyRound size={19}/>Grown-ups · Unlock family flight</summary>
      <div>
+      <p className="key-note">{preview?'Preview won’t save the key.':'This browser remembers the key so anyone using this pass here can fly the family route.'}</p>
       <label>Paste the separate flight key<input value={code} type="password" autoComplete="off" placeholder="Flight key" onChange={e=>setCode(e.target.value)}/></label>
       {error&&<span role="alert">{error}</span>}
       <button className="primary" onClick={()=>unlock(code)} disabled={!code.trim()}>Unlock</button>

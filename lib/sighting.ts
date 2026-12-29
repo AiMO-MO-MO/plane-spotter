@@ -2,20 +2,48 @@ import type {Contact, Fix} from './planes';
 import {shutterAltitude,shutterPosition} from './projection.mjs';
 export {shutterPosition};
 
-type Snapshot = {contacts:Contact[];observedAt:number};
+type Snapshot = {contacts:Contact[];observedAt:number;grounded?:string[]};
 
 // Flights only. Do not keep the search center, observer or computed distances.
-// Drop contacts absent from the latest scan so an old blip cannot reappear.
+// The live dial uses only the newest report. A missed transmission can
+// remain in the photo comparison for one scan, never a reported landing.
 export function radarWindow(previous:Snapshot[],next:Snapshot):Snapshot[]{
  if(!Number.isFinite(next.observedAt))return [];
+ if(next.observedAt<(previous.at(-1)?.observedAt??-Infinity))return previous;
  const present=new Map(next.contacts.map(p=>[p.hex,p]));
+ const landed=new Set(next.grounded);
  const kept=previous.filter(s=>s.observedAt<next.observedAt&&s.observedAt>=next.observedAt-90)
-  .slice(-7).map(s=>({...s,contacts:s.contacts.filter(p=>{
+  .slice(-7).map(s=>({observedAt:s.observedAt,contacts:s.contacts.filter(p=>{
+   if(landed.has(p.hex))return false;
    const q=present.get(p.hex);
-   return q&&(!p.registration||!q.registration||p.registration===q.registration);
+   if(!q)return Math.abs(next.observedAt-(p.positionAt??NaN))<=30;
+   return !p.registration||!q.registration||p.registration===q.registration;
   })}));
  kept.push({observedAt:next.observedAt,contacts:next.contacts.map(p=>({...p,distance:0,passMinutes:null}))});
  return kept;
+}
+
+// Missing reports can support a photographed speck but cannot supply
+// a registration, flight number, or a radar selection on their own.
+export function shutterTraffic(rows:Snapshot[],lat:number,lon:number,at:number,
+ lost?:Contact,grounded:string[]=[]){
+ const current=new Set(rows.at(-1)?.contacts.map(p=>p.hex));
+ const landed=new Set(grounded);
+ let snapshots=rows;
+ if(lost&&!landed.has(lost.hex)&&Math.abs((lost.positionAt??NaN)-at)<=25){
+  const same=rows.flatMap(s=>s.contacts.filter(p=>p.hex===lost.hex));
+  if(!same.some(p=>p.registration&&lost.registration&&p.registration!==lost.registration)){
+   snapshots=[...rows,{observedAt:lost.positionAt!,contacts:[lost]}];
+   if(!same.some(p=>p.positionAt!>lost.positionAt!))current.delete(lost.hex);
+  }
+ }
+ const live:Contact[]=[],missing:Contact[]=[];
+ for(const p of photoTraffic(snapshots,lat,lon,at)){
+  if(landed.has(p.hex))continue;
+  if(current.has(p.hex))live.push(p);
+  else if(Math.abs(p.positionAt!-at)<=25)missing.push({...p,registration:'',callsign:''});
+ }
+ return {live,missing};
 }
 
 // Use the change in reported altitude when a feed omits climb rate.

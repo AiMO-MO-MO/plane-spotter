@@ -316,9 +316,15 @@ export function guidedRadarPick(p:Contact,aimed:boolean,at:number,clues:Clues){
 
 // Keep the decision separate from the aircraft identity. A broad agreement
 // or an imprecise sightline never gets flight-specific stats.
-export function assessPhotoDot(dot:Speck|undefined,traffic:Contact[],at:number,clues:Clues,family:(type:string)=>string){
+export function assessPhotoDot(dot:Speck|undefined,traffic:Contact[],at:number,clues:Clues,family:(type:string)=>string,missing:Contact[]=[]){
  let note:MatchNote|undefined;
- const guess=burstModel(dot,traffic,at,clues,family,value=>{note=value;});
+ const d=clues.direction,o=clues.origin;
+ // Never use a dropped report for size-only identification or flight
+ // details. Keep all competing flights in the direction and motion checks.
+ const compare=missing.length&&o&&!o.inTransit&&o.accuracy<=60&&o.altitude!=null&&
+  d?.basis&&!d.magnetic&&Number.isFinite(d.bearing)&&Number.isFinite(d.tilt)&&
+  (d.compassError??4)>=0&&(d.compassError??4)<=6&&!clues.conflict;
+ const guess=burstModel(dot,compare?[...traffic,...missing]:traffic,at,clues,family,compare?undefined:value=>{note=value;});
  if(guess){
   const basis=guess.score===42?'motion':guess.score===26?'size':
    guess.score===29||guess.score===18?'shared':'direction';

@@ -2,7 +2,7 @@
  margin-left:auto;background:#dbeeff;color:#164469;border:2px solid #a3c9e1;
  font:500 13px/1 Fredoka,system-ui;align-content:center;gap:1px;width:55px;
 }
-.parts-board .span-game .parts-tabs {grid-template-columns:1fr 1fr;gap:9px}
+.parts-board .span-game .parts-tabs {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .span-game .parts-tabs button {display:flex;align-items:center;justify-content:center;gap:8px}
 .parts-board .part-switch button {min-width:0;gap:4px;font-size:clamp(14px,4.2vw,18px);padding:2px}
 .span-game svg[role=img] {max-height:36dvh}
@@ -16,6 +16,49 @@
 @media(prefers-reduced-motion:no-preference) {
  .cabin-art .cargo-slide { animation:load-crate .9s ease-out both }
  .cabin-art .ramp-drop { transform-origin:248px 154px;animation:drop-ramp .72s ease-out both }
- @keyframes load-crate {from{transform:translate(106px,13px)}to{transform:translate(0,0)}}
+ @keyframes load-crate {from{transform:translate(95px,22px)}to{transform:translate(0,0)}}
  @keyframes drop-ramp {from{transform:rotate(-54deg)}to{transform:rotate(0deg)}}
+}
+
+/* Nested groups keep the rotation centered on each shaft, even for odd blade counts. */
+@media(prefers-reduced-motion:no-preference) {
+ .airframe .spin-front,.airframe .spin-back {
+  transform-origin:0 0;animation:turn-shaft 2.8s ease-in-out both;
+ }
+ .tandem-rotors .spin-front {animation-direction:reverse}
+ @keyframes turn-shaft {to{transform:rotate(720deg)}}
+}
+
+.width-quiz {display:grid;gap:7px;text-align:center;font:500 20px/1.2 Fredoka,system-ui}
+.width-quiz button {background:#e5f6ff;color:#173f61;border:2px solid #95bfd9;border-radius:16px;font:500 17px/1.3 Fredoka,system-ui;padding:5px 1px 1px}
+.width-quiz button[aria-pressed=true] {border-color:#bc7211;background:#ffedbd}
+.width-quiz button span {display:flex;gap:5px;justify-content:center}
+.width-quiz button>svg {display:block;width:100%;max-height:11dvh}
+.parts-board .width-quiz p {font-size:17px;min-height:64px;text-align:left}
+@media(orientation:landscape) and (max-height:510px) and (min-width:580px) {
+ .span-game:has(.width-quiz) {display:block}
+ .width-quiz {grid-template-columns:1fr 1fr;margin-bottom:8px}
+ .width-quiz strong,.width-quiz p {grid-column:1/-1}
+ .parts-board .width-quiz p {min-height:0;padding:6px}
+}
+
+.parts-board .part-switch:has(button:nth-child(4)) button {flex-direction:column;gap:1px;font-size:15px;min-height:49px}
+.sky-story {display:grid;gap:10px}
+.sky-story h3,.story-controls,.story-controls button,.story-controls span {display:flex;align-items:center;justify-content:center;gap:8px}
+.sky-story h3 {font:500 clamp(18px,5vw,22px)/1.15 Fredoka,system-ui;margin:0;text-align:center}
+.story-picture {background:none;padding:0;border:0;border-radius:16px;overflow:hidden}
+.story-picture svg.airframe {pointer-events:none;max-height:30dvh}
+.parts-board .sky-story p {align-items:center;min-height:88px;font-size:clamp(17px,4.8vw,20px);padding:10px}
+.story-controls {justify-content:space-between}
+.story-controls button {background:#17496b;border:0;color:white;border-radius:15px;min-width:48px;min-height:48px;padding:6px 12px;font:500 19px Fredoka,system-ui}
+.story-controls button:disabled {background:#dce9ef;color:#637d91}
+.story-controls button:last-child {background:#ffc851;color:#543410;box-shadow:0 3px #bf7817}
+.story-controls i {width:10px;height:10px;border-radius:50%;background:#b3c7d3}
+.story-controls i.here {background:#17577f;box-shadow:0 0 0 3px #b5e1f7}
+@media(orientation:landscape) and (max-height:510px) and (min-width:580px) {
+ .parts-sheet:has(.sky-story) {width:720px;max-height:96dvh}
+ .sky-story {grid-template-columns:1fr 1fr}
+ .story-picture {grid-column:1;grid-row:1/4}
+ .story-picture svg.airframe {max-height:46dvh}
+ .parts-board .sky-story p {min-height:0;font-size:16px}
 }

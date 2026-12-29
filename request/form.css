@@ -33,7 +33,9 @@ small,.privacy{display:block;font-size:14px;margin:7px 0;color:#405d76}
 .planes button[aria-pressed=true]{background:#fff3b7;box-shadow:0 0 0 2px #cd8a16;border-color:#ffcc52}
 .planes img{display:block;width:100%;aspect-ratio:1.46;object-fit:cover;border-radius:8px;margin-bottom:6px}
 .place{background:#edf6ff;padding:12px;margin:12px 0;border-radius:14px}
-.place select{margin:0;flex:1}
+.place select{margin:0;flex:1;min-width:0}
+.place .move-up{margin:6px 0 0 auto;padding:6px 12px;font-size:15px;background:transparent;border:none;color:#18567d;min-height:42px}
+.choices .optional-title{display:block;font-weight:800;color:#28516c;margin:0 0 8px}
 .privacy{display:flex;align-items:flex-start;padding:0 2px}
 .next{text-align:center;margin-top:14px}
 .privacy svg,.consent input{flex-shrink:0}

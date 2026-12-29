@@ -1,8 +1,16 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
-import {detailError,sceneryStart,pocketMap} from '../lib/flight-scenery.ts';
+import {detailError,sceneryStart,pocketMap,flightTime} from '../lib/flight-scenery.ts';
 import {centered,handling,steer,flyBeside} from '../lib/steering.ts';
 import {makeTour} from '../lib/family-trip.ts';
+
+test('scrubbing to the browser-rounded end of Lake Georgetown completes the flight',()=>{
+ const end=152.4669861780183;
+ assert.equal(flightTime(0,end,152.466986178018),end);
+ assert.equal(flightTime(1,1+end,152.466986178018),1+end);
+ assert.equal(flightTime(0,end,152),152);
+ assert.equal(flightTime(5,60,0),5);
+});
 
 function runScene(t){
  t.mock.timers.enable({apis:['setTimeout']});

@@ -6,19 +6,30 @@ const smooth=(n:number)=>{const u=Math.max(0,Math.min(1,n));return u*u*(3-2*u);}
 export function validPoint(lat:number,lon:number){
  return Number.isFinite(lat)&&Math.abs(lat)<=75&&Number.isFinite(lon)&&Math.abs(lon)<=179;
 }
-export function checkStops(stops:Stop[]){
+// Each chapter has its own tangent plane and clock. Never draw, interpolate
+// or request map scenery along the gap between distant places.
+export function splitStops(stops:Stop[]):Stop[][]{
+ const chapters:Stop[][]=[[]];
  if(!Array.isArray(stops)||!stops.length||stops.length>4)throw Error('Choose one to four places.');
  for(const [i,s] of stops.entries()){
   if(!s||!labels.includes(s.label)||!validPoint(s.lat,s.lon))throw Error('Check each map pin.');
-  if(!i)continue;
-  const p=stops[i-1],m=unit*Math.hypot(s.lat-p.lat,(s.lon-p.lon)*Math.cos(rad*p.lat));
-  if(m<350||m>140000)throw Error('Use stops between 350 m and 140 km apart. Check the order of your pins.');
+  if(i){
+   const p=stops[i-1],m=unit*Math.hypot(s.lat-p.lat,(s.lon-p.lon)*Math.cos(rad*p.lat));
+   if(m<350)throw Error('Stops '+i+' and '+(i+1)+' are too close. Choose pins at least 350 m apart.');
+   if(m>140000)chapters.push([]);
+  }
+  chapters.at(-1)!.push(s);
  }
+ return chapters;
+}
+export function checkStops(stops:Stop[]){splitStops(stops);}
+export function makeTour(stops:Stop[]){
+ const chapters=splitStops(stops).map(localTour);
+ return {...chapters[0],chapters};
 }
 // A fictional sightseeing flight in a local east/north frame. Every flyby
 // runs beside the pin. Only short sections around each pass run at real speed.
-export function makeTour(stops:Stop[]){
- checkStops(stops);
+function localTour(stops:Stop[]){
  const ref=stops[0],east=unit*Math.cos(ref.lat*rad);
  type XY={x:number;y:number};
  const xy=stops.map(p=>({x:(p.lon-ref.lon)*east,y:(p.lat-ref.lat)*unit}));
@@ -45,7 +56,7 @@ export function makeTour(stops:Stop[]){
  const path:XY[]=[];
  const start=airport?1:0;
  const first=pass[start].arc(0);
- const roll=airport?xy[0]:move(first.point,first.heading,-2300);
+ const roll=airport?xy[0]:move(first.point,first.heading,-1550);
  const startH=airport?bearing(roll,first.point):first.heading;
  const leg=(a:XY,b:XY,h:number,k:number)=>{
   const d=distance(a,b);
@@ -83,21 +94,28 @@ export function makeTour(stops:Stop[]){
   const near=Math.min(...marks.map(s=>Math.abs(d-meters[s.index])));
   const up=smooth(d/Math.min(1150,meters[marks[0].index]*.65))*smooth(left/950);
   const high=smooth((near-370)/3300);
+  // For closely spaced pins the turn radius shrinks. Ease down enough to
+  // see the pin out of the side window without swinging the camera overhead.
+  const windowFeet=Math.min(640,...marks.map(mark=>{
+   const target=mark.radius*1.9-10;
+   return target+Math.max(0,640-target)*smooth(Math.abs(d-meters[mark.index])/1300);
+  }));
   const h=(bearing(path[Math.max(i-1,0)],path[Math.min(i+1,path.length-1)])/rad+360)%360;
   if(i){
    const dt=(d-meters[i-1])/(18+37*up+32*up*high);
    const angle=Math.abs((h-fixes[i-1].heading!+540)%360-180);
-   const speed=1+Math.min(95,3+total/1950)*smooth((near-260)/1400);
+   const speed=1+Math.min(95,6+total/1800)*smooth((near-230)/1250);
    seconds+=Math.max(.001,dt);
    elapsed+=Math.max(.001,angle/18,dt/speed,dt*(1-smooth(near/570)),dt*.21*(1-smooth(Math.min(d,left)/800)));
   }
-  fixes.push({time:seconds,lat:ref.lat+p.y/unit,lon:ref.lon+p.x/east,heading:h,altitude:10+up*(640+1550*high)});
+  fixes.push({time:seconds,lat:ref.lat+p.y/unit,lon:ref.lon+p.x/east,heading:h,altitude:10+up*(windowFeet+1550*high)});
   clock.push(elapsed);
  });
  for(const mark of marks)mark.at=clock[mark.index];
  return {name:'My flight',scene:'fields' as const,fixes,clock,marks,duration:elapsed,floor:0,airport};
 }
-export type Tour=ReturnType<typeof makeTour>;
+type Chapter=ReturnType<typeof localTour>;
+export type Tour=Chapter&{chapters?:Chapter[]};
 export function tourTime(tour:Tour,t:number){
  const i=tour.clock.findIndex(c=>c>=t);
  if(i<0)return tour.fixes.at(-1)!.time;

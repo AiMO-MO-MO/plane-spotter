@@ -1,6 +1,8 @@
 "use client";
 import Pilot from "./pilot";
-import edition,{gift,guideURL} from '../lib/current-edition';
+import {PlaneTakeoff} from 'lucide-react';
+import {colors} from '../lib/gifts';
+import edition,{gift,guideURL,introduction} from '../lib/current-edition';
 import PhotoArt from './photo-art';
 
 function SkyArt({book=false}:{book?:boolean}){
@@ -35,9 +37,10 @@ function SkyArt({book=false}:{book?:boolean}){
 
 export default function CollectorHome({onSpot,onCards,onSky,opening,message,onGift}:{onGift:()=>void;opening?:boolean;message?:string;onSpot:()=>void;onCards:()=>void;onSky:()=>void}){
  return <div className="captain-home">
-  <header className="captain-welcome">
-   {gift?<button className="gift-replay" aria-label="My first flight" onClick={onGift}><Pilot code={gift.pilot}/></button>:<img fetchPriority="high" className="captain-emblem" src="./captain.webp" alt="" width="1080" height="720"/>}
+  <header className={'captain-welcome'+(introduction?' with-replay':'')} style={{'--uniform':colors[Number(gift?.pilot[3]??0)]} as React.CSSProperties}>
+   {gift?<button className="gift-replay" aria-label="Replay with my pilot" onClick={onGift}><Pilot code={gift.pilot}/></button>:<img fetchPriority="high" className="captain-emblem" src="./captain.webp" alt="" width="1080" height="720"/>}
    <h1><span>{edition.brand}</span>{edition.title}</h1>
+   {introduction&&<button className="flight-again" onClick={onGift}><PlaneTakeoff aria-hidden="true" size={24}/>My first flight</button>}
   </header>
   <nav className="captain-menu" aria-label="Choose an adventure">
    <button className="home-tile catch-tile" onClick={onSpot}><PhotoArt/><strong>Spot a plane</strong></button>

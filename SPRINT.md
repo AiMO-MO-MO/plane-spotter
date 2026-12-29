@@ -1,3 +1,20 @@
+# Gift sprint
+
+This release changes the shared Plane Spotter app. The creator’s Workshop remains a local tool. Existing pass URLs, palette numbers, route IDs, aircraft IDs and album names are unchanged.
+
+| Loop | Delivered | Verification |
+| --- | --- | --- |
+| 1 · Parent form | Start with a nickname and consent. Optional choices collapse into three sections. | Checked at 375 × 667 and rehearsed a nickname-only request. |
+| 2 · Illustrated captain | A parent can compare a drawing to a photo and sample a color. The parent confirms the suggestion. | A local JPEG appeared alongside the drawing. The photo checkbox started off. An optional print copy is resized and re-encoded. |
+| 3 · Welcome | The boarding card opens before flight. The pilot and uniform color carry into the app and icon. | Browser checks covered a midflight reload, Home, replay, and a previously issued pass. A simulator cannot verify iPhone icon caching. |
+| 4 · Address review | Flag ambiguous street numbers and confirm each pin beside its route diagram. | Reviewed missing and mismatched numbers, unchecked locations and duplicates. |
+| 5 · Guided flight | Short visual cues for steering and stops. Ride hands-free or steer. Landing offers Home and Fly again. | Tested closer flybys, scrub rounding and small-screen cockpit layouts. |
+| 6 · Cross-country | Above 140 km between stops, land and tap Fly on to start a separate chapter. | Nearby interstate, Austin to New York, and four distant stops produced one, two and four chapters respectively. |
+| 7 · Starter cards | Optional themed sets for 32 areas. Mix cards across stops, keeping the chosen aircraft first. | Each theme resolved to existing interactive cards. No effect on radar or identification. |
+| 8 · Workshop | Compare the printed portrait and pilot, preview chapters, keep session snapshots and review before delivery. | Tested review states, fresh review on edits and draft QR exclusion. The creator still sends each pass. |
+| 9 · Privacy and speed | Keep a reference photo local unless expressly included. Store only the key when needed for a route. Separate the Workshop from shared assets. | Tested public assets, preview isolation, older passes and denied browser storage. No new service required. |
+| 10 · Rehearsal | Three fictional pilots across ten request scenarios. | Decoded 20 approved QR images at two widths. The draft contained no QR. Phone installation, AirDrop and physical printing remain field checks. |
+
 # First product sprint
 
 The public app serves every shared pass. The local Workshop and family-specific sites are managed separately. The tests used synthetic families, public destinations and archived research material. No family was contacted.

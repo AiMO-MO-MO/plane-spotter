@@ -12,15 +12,17 @@ Use Safari or Chrome over HTTPS. Allow camera, location and motion access for th
 
 ## Received a boarding pass?
 
-Use the link on your phone or scan the QR code. Tap **Fly!** on the welcome card for the selected practice flight or choose **Home**. On later visits tap the pilot above the home tiles to fly it again. Bookmark the complete link so your browser keeps opening this edition.
+Use the link on your phone or scan the QR code. You’ll see a welcome card before the flight. Tap **Fly!** and the plane follows the route on its own. Slide the controls to steer, or tap **Back on path**. Distant destinations have a **Fly on** button between flights.
+
+Finishing the last flight or choosing **Home** takes you to the four activities on later visits in this browser. Closing during the first flight brings the card back next time. Tap **My first flight** on Home to replay it. Bookmark the complete link so your browser keeps opening this edition. A preview always starts at the card. The generic demo has its own independent introduction with Devil Dog over Lake Georgetown.
 
 Anyone with the link can see its nickname, illustrated pilot, scenic destination and starter cards. Gift links are portable settings, with no accounts, private access controls or link revocation. They do not contain saved photos or sightings. Each gift has a separate local album ID, and a fresh browser starts with the starter cards.
 
 ## Parent requests
 
-[Plan a first flight](https://aimo-mo-mo.github.io/plane-spotter/request/) is for parents and guardians arranging a gift with the maker. A nickname is enough. Photos and places are optional. The form creates an encrypted attachment in the browser. Send it directly to the maker using Share or attach the downloaded text file. The website has no submissions inbox. The maker can read the attachment.
+[Plan a first flight](https://aimo-mo-mo.github.io/plane-spotter/request/) is for parents and guardians arranging a gift with the maker. A nickname is enough. Photos and places are optional. Tap a photo to suggest a hair or skin color, then confirm the swatch. The picture stays on the device unless you check **Include photo on boarding pass**. The game uses the drawing. The form creates an encrypted attachment in the browser. Send it directly to the maker using Share or attach the downloaded text file. The website has no submissions inbox. The maker can read the attachment.
 
-For a family flyover the maker checks the map pins, then packages them in encrypted form in the link. Open the pass in the browser used for the request. Another browser or a device with cleared storage will need the flight key from the maker. Keep the key separate from the pass. Anyone holding both can view the route. Map providers receive requests for the areas being viewed. The illustrated flight is fictional.
+For a family flyover the maker checks the map pins, then packages them in encrypted form in the link. Open the pass in the browser used for the request. Another browser or a device with cleared storage will need the flight key from the maker. Keep the key separate from the pass. Anyone holding both can view the route. Map providers receive requests for the areas being viewed. The illustrated flight is fictional. Use up to four places at least 350 metres apart. Gaps over 140 km (87 miles) start a new local flight. A locked gift offers its scenic flight and **Grown-ups · Unlock family flight** for entering the separate key. Optional regional card mixes are themed teaching examples. They don’t record sightings or change photo identification.
 
 The public key in this project is tied to this particular maker. Forks must supply their own recipient key and corresponding private import workflow before offering the form. Keep private keys and request files out of the repository.
 

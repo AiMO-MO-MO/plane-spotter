@@ -44,7 +44,8 @@ if(custom)for(const asset of ['captain.webp','icon-192.png','icon-512.png']){
  const path=resolve(dirname(file),asset);
  if(existsSync(path))copyFileSync(path,out+'/'+asset);
 }
-copyFileSync('styles.css',out+'/styles.css');
+const css=['styles.css','components/boarding.css','components/flight-guide.css'].map(path=>readFileSync(path,'utf8').replaceAll('\r\n','\n'));
+writeFileSync(out+'/styles.css',css.join('\n'));
 const name=brand+' '+title;
 const manifest=JSON.parse(readFileSync('static/manifest.webmanifest','utf8'));
 writeFileSync(out+'/manifest.webmanifest',JSON.stringify({...manifest,name,short_name:shortName},null,2)+'\n');

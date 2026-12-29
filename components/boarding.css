@@ -1,0 +1,41 @@
+/* Keep both actions and the plane within thumb's reach. */
+.boarding{max-width:435px;align-content:center;min-height:min(96svh,850px)}
+.boarding>.demo-emblem{width:min(24svh,188px);height:auto;display:block}
+.boarding-flight{position:relative;box-shadow:0 6px #b77a1c,0 17px 26px #24568b20}
+.boarding-flight .destination{justify-content:flex-start;gap:15px}
+.boarding-flight .destination svg{width:26%;flex:none}
+.boarding-flight .destination span{letter-spacing:.3px}
+.boarding .boarding-flight button.primary{border-radius:18px;border-width:2px;padding:9px 12px;min-height:58px}
+.boarding .boarding-flight button.primary:active{transform:translateY(3px);box-shadow:0 1px #143958}
+.boarding-flight strong{font-size:clamp(19px,5.8vw,24px);text-wrap:balance}
+.boarding-home{width:auto;padding-inline:28px}
+.boarding-flight .flight-key{display:block;margin:14px 0 -6px}
+.flight-key summary{display:flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;color:#30516e;font-size:16px;min-height:44px}
+.flight-key summary::-webkit-details-marker{display:none}
+.flight-key summary:after{content:'+'}
+.flight-key[open] summary:after{content:'−'}
+.flight-key>div{display:grid;gap:12px;padding-bottom:8px}
+.flight-key label{font-size:16px}
+.boarding-flight .flight-key button.primary{font-size:20px;min-height:46px}
+.first-stops{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:-3px 0 12px}
+.first-stops span{display:flex;align-items:center;gap:3px;background:#ffebad;color:#5e421e;border-radius:14px;padding:4px 9px;font-size:15px}
+.captain-welcome.with-replay{margin-bottom:clamp(15px,2.8svh,25px)}
+.with-replay .gift-replay,.with-replay .captain-emblem{width:clamp(106px,19svh,178px)}
+.with-replay h1 span{color:var(--uniform)}
+.flight-again{margin:12px auto 0;display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;font:550 20px/1.1 Fredoka,system-ui;background:#fff5cb;border:2px solid #dfad41;border-radius:32px;box-shadow:0 3px #b77a1c;padding:6px 22px;color:#183b5e}
+.flight-again svg{color:var(--uniform)}
+.flight-again:active{transform:translateY(2px);box-shadow:0 1px #b77a1c}
+@media(max-height:720px){.boarding>.demo-emblem{width:18svh}.first-stops{margin-bottom:8px}.boarding h1{margin-bottom:8px}.with-replay .gift-replay,.with-replay .captain-emblem{width:16svh}.flight-again{margin-top:8px}}
+@media(max-height:520px) and (min-width:600px){
+ .boarding{max-width:740px;grid-template-columns:38% 62%;grid-template-rows:1fr auto 1fr;min-height:100svh;gap:0 6px;padding:6px 10px 12px}
+ .boarding-flight{grid-area:1/2/4/3;padding:9px;align-self:center}
+ .boarding>.demo-emblem,.boarding>.pilot-badge{width:min(37svh,174px);align-self:end}
+ .boarding h1{font-size:clamp(22px,5.5svh,30px)}
+ .boarding-home{margin-top:0;align-self:start}
+ .boarding-flight .destination svg{width:15%}
+ .boarding .boarding-flight img{height:clamp(92px,40svh,195px)}
+ .boarding .boarding-flight:has(.flight-key,.first-stops) img{height:26svh}
+ .boarding-flight strong{margin:6px auto 8px}
+ .with-replay .gift-replay,.with-replay .captain-emblem{width:31svh}
+ .captain-welcome.with-replay{margin:0}
+}

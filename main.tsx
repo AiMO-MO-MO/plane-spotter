@@ -3,14 +3,14 @@ import PlaneApp from './components/plane-app';
 import SampleHangar from './components/sample-hangar';
 import PhotoSources from './components/photo-sources';
 import {useEffect,useState} from 'react';
-import {gift,invalidGift,startEdition,shouldWelcome,usePilotIcon} from './lib/current-edition';
+import {gift,introduction,invalidGift,startEdition,shouldWelcome,usePilotIcon} from './lib/current-edition';
 import GiftFlight from './components/gift-flight';
 
 startEdition();
 function Adventure(){
  const [welcome,show]=useState(shouldWelcome);
  useEffect(()=>{if(gift)usePilotIcon();},[]);
- if(gift&&welcome)return <GiftFlight gift={gift} home={()=>show(false)}/>;
+ if(introduction&&welcome)return <GiftFlight gift={introduction} home={()=>show(false)}/>;
  return <PlaneApp onGift={()=>show(true)}/>;
 }
 const params=new URLSearchParams(location.search);

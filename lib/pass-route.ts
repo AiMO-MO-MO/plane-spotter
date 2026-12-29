@@ -11,6 +11,8 @@ export function savedRouteKey(id:string){
 export async function sealRoute(stops:Stop[],id:string,code:string){
  checkStops(stops);
  const rows=stops.map(s=>[labels.indexOf(s.label),Math.round(s.lat*1e5),Math.round(s.lon*1e5)]);
+ // A pair just inside the cutoff can become too close after rounding.
+ checkStops(rows.map(([label,x,y])=>({label:labels[label],lat:x/1e5,lon:y/1e5})));
  const body=new TextEncoder().encode(JSON.stringify([id,rows]));
  return new CompactEncrypt(body).setProtectedHeader({alg:'dir',enc:'A256GCM'}).encrypt(base64url.decode(code));
 }

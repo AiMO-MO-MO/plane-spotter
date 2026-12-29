@@ -66,6 +66,30 @@ test('first visit, replay, preview and guide navigation keep the intended pilot'
  assert.equal(open(giftBase,store).gift,null);
  assert.equal(open(giftBase+'#g=bad',store).invalidGift,true);
 });
+test('demo, family and preview open independently and Home persists only for its own pass',()=>{
+ const store=new Map(),demo=open(giftBase,store);
+ assert.equal(demo.introduction.cards[0],'N9643C');
+ assert.equal(demo.shouldWelcome(),true);
+ demo.markWelcomed();
+ assert.equal(open(giftBase,store).shouldWelcome(),false);
+ const family=open(url,store);
+ assert.equal(family.shouldWelcome(),true);
+ assert.equal(open(url,store).shouldWelcome(),true);
+ family.markWelcomed();
+ assert.equal(open(url,store).shouldWelcome(),false);
+ assert.equal(open(url,store).introduction.name,'Zoë');
+ assert.equal(open(giftLink({...gift,id:freshId()}),store).shouldWelcome(),true);
+ const preview=open(giftLink(gift,true),store);
+ preview.markWelcomed();
+ assert.equal(open(giftLink(gift,true),store).shouldWelcome(),true);
+ assert.equal(store.size,2);
+});
+test('storage blocked still permits Home for this page',()=>{
+ const app=open(url,{get(){throw Error('unavailable')},set(){throw Error('unavailable')}});
+ assert.equal(app.shouldWelcome(),true);
+ app.markWelcomed();
+ assert.equal(app.shouldWelcome(),false);
+});
 test('each route has the right label and a finite path for all starter categories',()=>{
  const app=open(url,new Map());
  assert.equal(routeNames.length,7);

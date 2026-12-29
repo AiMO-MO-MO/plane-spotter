@@ -1,4 +1,4 @@
-@font-face{font-family:Fredoka;src:url(../fonts/fredoka.woff2);font-weight:400 700}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka.woff2);font-display:swap;font-weight:400 700}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;color:#163654;background:#edf6ff;font:16px/1.45 system-ui,sans-serif}
@@ -21,10 +21,8 @@ small,.privacy{display:block;font-size:14px;margin:7px 0;color:#405d76}
 .palette{margin:17px 0;gap:9px}
 .palette b{margin-right:auto}
 .color{border-radius:50%;width:40px;min-height:40px;border:0;color:white;padding:0}
-.c0{background:#245ba7}.c1{background:#00847a}.c2{background:#b24457}.c3{background:#7450b6}
 .color[aria-pressed=true]{box-shadow:0 0 0 2px white,0 0 0 4px #183e60}
 .photo,.wide,.save,.go{width:100%;background:#f2f9ff}
-.photo img{border-radius:50%;width:78px;height:78px;object-fit:cover}
 .planes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}
 .planes button{display:block;font-size:clamp(14px,3.9vw,18px);padding:4px 4px 7px}
 .planes button[aria-pressed=true]{background:#fff3b7;box-shadow:0 0 0 2px #cd8a16;border-color:#ffcc52}
@@ -42,11 +40,32 @@ button:disabled{opacity:.53;cursor:default}
 .complete button{margin:14px auto}
 [role=alert]{color:#922a19}
 [role=status]{background:#fff6d5;padding:12px;border-radius:13px;margin:14px 0}
-.match-pilot{margin:12px 0 18px;border-top:1px solid #d6e4ef}
-.match-pilot summary{cursor:pointer;padding:12px 0;font-weight:650;color:#145593}
-.match-pilot .pilot-badge{display:block;width:138px;margin:auto}
-.match-pilot .palette{display:grid;grid-template-columns:minmax(34px,1fr) repeat(5,minmax(0,42px));gap:8px}
-.match-pilot .color{width:100%;aspect-ratio:1;min-height:0}
-.match-pilot .color svg{filter:drop-shadow(0 1px 1px #000a)}
+.ticket{margin:calc(clamp(15px,4vw,23px) * -1) calc(clamp(15px,4vw,23px) * -1) 14px;display:flex;align-items:center;gap:14px;padding:16px 12px;background:linear-gradient(120deg,#fff7d7,#fce39f);border-radius:22px 22px 0 0;border-bottom:2px dashed #ce9e37}
+.ticket div{min-width:0;overflow-wrap:anywhere}
+.ticket h2{font-size:clamp(22px,5.6vw,30px);margin:3px 0}
+.ticket b{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#77510a}
+.ticket span{font-weight:600;font-size:14px}
+.fold,summary{display:flex;align-items:center;gap:12px;width:100%;font:600 19px Fredoka;cursor:pointer;text-align:left;justify-content:flex-start;color:#155697}
+.fold{padding:8px 0 0;background:transparent;border:0}
+.fold svg,summary svg:last-child{margin-left:auto;flex-shrink:0}
+.fold[aria-expanded=true] svg,details[open] summary svg:last-child{transform:rotate(180deg)}
+.choices{padding-block:0}
+details{padding:16px 0}
+details+details{border-top:1px solid #c8dded}
+summary::-webkit-details-marker{display:none}
+summary small{font:500 14px system-ui;margin:3px 0 0}
+details p{margin-top:16px}
+.editor{padding-top:14px}
+.editor .pilot-badge{display:block;width:138px;max-width:100%;margin:auto}
+.palette{display:grid;grid-template-columns:minmax(34px,1fr) repeat(5,minmax(0,44px));gap:8px}
+.palette .color{width:100%;aspect-ratio:1;min-height:0}
+.palette .color svg{filter:drop-shadow(0 1px 1px #000a)}
+.pair{display:grid;grid-template-columns:1fr 1fr;align-items:center;background:#edf6ff;border-radius:16px;padding:8px;margin-bottom:10px}
+.pair img{max-height:225px;max-width:100%;height:auto;width:auto;margin:auto;cursor:crosshair;border-radius:10px}
+.reference .consent{margin-bottom:0}
+.reference .looks button:last-child{margin-left:auto}
+.match,.reference small{margin-top:10px}
+.match span{height:24px;width:24px;border:1px solid #163654;border-radius:50%}
+.done{margin-top:16px}
 .looks{display:flex;flex-wrap:wrap;gap:6px}
 .looks [aria-pressed=true]{background:#16466e;border-color:#16466e;color:white}

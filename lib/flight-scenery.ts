@@ -1,6 +1,13 @@
 import type {Tour} from './family-trip';
 import type {Fix} from './planes';
 
+// A range control can stringify its maximum a few decimals short. Snap
+// the last millisecond to the endpoint so a completed seek shows arrival.
+export function flightTime(start:number,end:number,offset:number){
+ const target=start+Math.max(0,offset);
+ return target>=end-.001?end:target;
+}
+
 // The pocket map is at most 82 pixels wide. Preserve turns and every pass,
 // but avoid projecting thousands of nearly collinear fixes every frame.
 // Never decimate recorded sightings, camera positions or the actual 3D path.

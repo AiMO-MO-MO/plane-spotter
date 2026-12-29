@@ -3,11 +3,11 @@ import CaptainMark from './captain-mark';
 import edition from '../lib/current-edition';
 import {useEffect,useRef,useState,useMemo} from 'react';
 import {centered,flyBeside,handling,steer,type Stick,type Drift} from '../lib/steering';
-import {ArrowLeft,Camera,Home,Info,Pause,Play,RotateCcw,Shuffle,X} from 'lucide-react';
+import {ArrowLeft,Camera,Home,Info,Pause,Play,RotateCcw,Shuffle,X,Hand,MoveHorizontal,PlaneTakeoff,MapPin,PlaneLanding,ArrowRight} from 'lucide-react';
 import Postcard from './postcard';
 import {dealTrips,lastChoices,practiceTrip,rememberChoices} from '../lib/airfields';
 import {controlKind} from '../lib/control-kind';
-import {sceneryStart,detailError,pocketMap} from '../lib/flight-scenery';
+import {sceneryStart,detailError,pocketMap,flightTime} from '../lib/flight-scenery';
 import FlightControls from './flight-controls';
 import {PilotPanel,RouteSketch,instruments,bounds} from './instruments';
 import {sampleTrack,type Fix} from '../lib/planes';
@@ -52,9 +52,17 @@ function MapInfo({imagery,terrain}:{imagery:string;terrain:boolean}){
   </div>}
  </div>;
 }
-type FlightProps={fixes:Fix[];name:string;kind:string;typeCode?:string;onBack:()=>void;onHome:()=>void;initialMode?:string;practice?:boolean;initialTrip?:number;sightingTime?:number;tour?:Tour};
+type FlightProps={fixes:Fix[];name:string;kind:string;typeCode?:string;onBack:()=>void;onHome:()=>void;initialMode?:string;practice?:boolean;initialTrip?:number;sightingTime?:number;tour?:Tour;guided?:boolean;onComplete?:()=>void};
+function Chapters(props:FlightProps&{tour:Tour}){
+ const [page,turn]=useState(0);
+ const pages=props.tour.chapters??[props.tour];
+ const tour=pages[page],next=pages[page+1];
+ const advance=next?{label:next.airport?'Airport':next.marks[0].label,go:()=>turn(page+1)}:undefined;
+ return <FlightPlayer key={page} {...props} fixes={tour.fixes} route={tour} tour={tour}
+  advance={advance} fromStart={page>0?()=>turn(0):undefined}/>;
+}
 export default function FlightView(props:FlightProps){
- if(props.tour)return <FlightPlayer {...props} fixes={props.tour.fixes} route={props.tour}/>;
+ if(props.tour)return <Chapters {...props} tour={props.tour}/>;
  if(!props.practice)return <FlightPlayer {...props}/>;
  return <Practice key={props.typeCode||props.kind} {...props}/>;
 }
@@ -68,7 +76,7 @@ function Practice(props:FlightProps){
   setChoices(dealTrips(kind,choices.map(c=>c.index)));
   setIndex(null);
  }
- if(route)return <FlightPlayer key={index} {...props} fixes={route.fixes} route={route} onNext={shuffle}/>;
+ if(route)return <FlightPlayer key={index} {...props} fixes={route.fixes} route={route} onNext={props.guided||props.onComplete?undefined:shuffle}/>;
  return <section className="trip-menu">
   <header>
    <button className="flight-back" aria-label="Back to card" onClick={onBack}><ArrowLeft size={25}/></button>
@@ -87,7 +95,9 @@ function Practice(props:FlightProps){
   <button className="new-places" onClick={shuffle}><Shuffle size={23}/>New places</button>
  </section>;
 }
-function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',practice=false,sightingTime,route,onNext,tour}:FlightProps&{route?:ReturnType<typeof practiceTrip>;onNext?:()=>void}){
+type ChapterActions={advance?:{label:string;go:()=>void};fromStart?:()=>void};
+function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',practice=false,sightingTime,route,onNext,tour,guided,onComplete,advance,fromStart}:FlightProps&ChapterActions&{route?:ReturnType<typeof practiceTrip>;onNext?:()=>void}){
+ const isGift=!!(tour||guided||onComplete);
  const point=!practice&&sightingTime?sampleTrack(fixes,sightingTime):null;
  const delay=point&&sightingTime?Math.min(...fixes.map(q=>Math.abs(q.time-sightingTime))):Infinity;
  const marker=delay<=120?point:null;
@@ -98,9 +108,22 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
  const running=useRef(false);
  const [imagery,setImagery]=useState('');
  const [terrain,setTerrain]=useState(false);
- const [mode,setMode]=useState(initialMode),[time,setTime]=useState(fixes[0]?.time||0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(tour?1:!practice&&fixes.at(-1)!.time-fixes[0].time<15 ? .25 : .5);
+ const [mode,setMode]=useState(initialMode),[time,setTime]=useState(fixes[0]?.time||0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(isGift?1:!practice&&fixes.at(-1)!.time-fixes[0].time<15 ? .25 : .5);
  const start=fixes[0]?.time||0,end=tour?.duration??(fixes.at(-1)?.time||start);
+ // The scenic templates model several minutes of flight. In a gift, use
+ // a short movie clock but keep instruments tied to the original fixes.
+ const pace=isGift&&!tour?Math.max(1,(end-start)/55):1;
+ const elapsed=(time-start)/pace;
  const view=tour?viewAt(tour,time):null;
+ const arrived=isGift&&time>=end;
+ const notified=useRef(false);
+ useEffect(()=>{
+  if(arrived&&!advance&&!notified.current){
+   notified.current=true;
+   onComplete?.();
+  }
+ },[arrived,advance,onComplete]);
+ const touched=useRef(false);
  const [resetId,setResetId]=useState(0);
  const corridorSpeed=useMemo(()=>instruments(fixes,fixes[Math.floor(fixes.length/2)]).mph,[fixes]);
  const floor=route?.floor??0;
@@ -113,6 +136,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   stick.current={x:0,y:0};until.current=0;setDrift(centered);setResetId(id=>id+1);
  }
  function push(input:Stick){
+  touched.current=true;
   autoStart.current=false;stick.current=input;until.current=Infinity;
   if(timeRef.current>=end){timeRef.current=start;setTime(start);}
   setPlaying(true);
@@ -240,7 +264,7 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   const tick=(now:number)=>{
    if(now-last<30){id=requestAnimationFrame(tick);return;}
    const dt=Math.min((now-last)/1000,.2);
-   const next=Math.min(end,timeRef.current+dt*speed);
+   const next=Math.min(end,timeRef.current+dt*speed*pace);
    last=now;timeRef.current=next;setTime(next);
    const input=now<=until.current?stick.current:centered;
    if(modeRef.current==='cockpit')setDrift(d=>steer(d,input,dt,profile));
@@ -250,11 +274,23 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
   const hide=()=>{if(document.hidden){center();setPlaying(false);}};
   document.addEventListener('visibilitychange',hide);
   return()=>{cancelAnimationFrame(id);document.removeEventListener('visibilitychange',hide);};
- },[playing,end,speed,profile]);
+ },[playing,end,speed,profile,pace]);
  const fmt=(t:number)=>new Date(t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
  const rates=[.25,.5,1,2];
  const toggleLabel=playing?'Pause':time>=end?'Fly again!':'Fly!';
- return <section className="replay" aria-label={(practice?'Practice flight':'Recorded flight')+' · '+name}>
+ const cue=!guided||mode!=='cockpit'||arrived?null:
+  !playing?(autoStart.current?null:<><Play/>Tap play</>):
+  view&&view.blend>.05?<><Hand/>{view.label}</>:
+  elapsed<3?<><PlaneTakeoff/>{tour?view!.label:'Let’s fly!'}</>:
+  elapsed<9&&!touched.current?<><MoveHorizontal/>Slide to steer</>:
+  tour&&end-time<4?<><PlaneLanding/>Landing!</>:
+  !tour&&elapsed>=14&&elapsed<20?<><MapPin/>{route?.name}</>:null;
+ function restart(){
+  if(fromStart){fromStart();return;}
+  touched.current=false;
+  choose('cockpit');timeRef.current=start;setTime(start);setPlaying(true);
+ }
+ return <section className="replay" aria-label={(isGift?'First flight':practice?'Practice flight':'Recorded flight')+' · '+name}>
   <header className="flight-top">
    <button className="flight-back" aria-label={"Back to card"} onClick={onBack}><ArrowLeft size={24}/></button>
    <div className="segmented" role="group" aria-label="Flight view">
@@ -274,8 +310,18 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
     {(globe||practice)&&<RouteSketch fixes={insetFixes} p={current} practice={practice} mode={mode} marker={marker} visits={visits} kind={kind} inset/>}
    </>}
    {globe?<MapInfo key={mode} imagery={imagery} terrain={terrain}/>:<span className="sketch-label">Flight sketch</span>}
-   {view&&<span className="tour-stop">{view.label}</span>}
+   {cue?<span className="tour-stop guide-cue" role="status">{cue}</span>:
+    !arrived&&view&&(!guided||mode!=='cockpit')?<span className="tour-stop">{view.label}</span>:null}
   </div>
+  {arrived?<div className="flight-arrival">
+   <strong role="status">{advance?'Next stop · '+advance.label:'Nice flying, Captain!'}</strong>
+   <div>
+    {advance?<button onClick={advance.go}><PlaneTakeoff/>Fly on<ArrowRight/></button>:
+     <button onClick={onHome}><Home/>Home</button>}
+    {advance?<button onClick={onHome}><Home/>Home</button>:
+     <button onClick={restart}><RotateCcw/>Fly again</button>}
+   </div>
+  </div>:<>
   {mode==='cockpit'&&<FlightControls key={resetId} kind={controlKind(typeCode,kind)} push={push} release={release} reset={center}/>}
   <div className="replay-bar">
    <button className="round-action" aria-label={toggleLabel} title={toggleLabel} onClick={()=>{
@@ -284,10 +330,10 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
     if(playing)center();
     setPlaying(!playing);
    }}>{playing?<Pause fill="currentColor"/>:time>=end?<RotateCcw/>:<Play fill="currentColor"/>}</button>
-   <label className="timeline">{view?view.label:route?'Practice · '+route.name:'Replay · '+fmt(time)}
+   <label className="timeline">{view?view.label:route?(isGift?'':'Practice · ')+route.name:'Replay · '+fmt(time)}
     <input aria-label="Flight time" type="range" min={0} max={end-start} step="any" value={time-start}
-     aria-valuetext={practice?Math.round(time-start)+' seconds':fmt(time)}
-     onChange={e=>{autoStart.current=false;center();setPlaying(false);setTime(Math.min(end,start+Number(e.target.value)));}}/>
+     aria-valuetext={practice?Math.round(elapsed)+' seconds':fmt(time)}
+     onChange={e=>{autoStart.current=false;center();setPlaying(false);setTime(flightTime(start,end,Number(e.target.value)));}}/>
    </label>
    {onNext&&<button className="next-trip" title="New places" aria-label="Choose a new place" onClick={onNext}><Shuffle size={23}/></button>}
    {marker&&<button className="flight-photo" title={delay<=10?'My photo':'Near my photo'} aria-label={delay<=10?'My photo · Pilot view':'Pilot view nearby'}
@@ -297,5 +343,6 @@ function FlightPlayer({fixes,name,kind,typeCode,onBack,onHome,initialMode='map',
     {speed===.25?'¼':speed===.5?'½':speed}×
    </button>
   </div>
+  </>}
  </section>;
 }

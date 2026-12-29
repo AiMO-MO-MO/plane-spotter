@@ -1,0 +1,16 @@
+/* Small guide cues and the final approach controls for gift flights. */
+.guide-cue{display:flex;align-items:center;gap:7px;top:46px}
+.guide-cue svg{width:20px;height:20px;stroke-width:2.6}
+.flight-arrival{grid-area:steer;background:linear-gradient(#335c80,#173554);border:2px solid #183858;box-shadow:inset 0 2px #7597b5,0 3px #102943;border-radius:23px;text-align:center;padding:15px 12px 18px;font:600 clamp(19px,4vw,26px)/1.18 Fredoka,system-ui;color:white;display:grid;align-content:center;gap:12px}
+.flight-arrival strong{font-weight:600}
+.flight-arrival>div{display:flex;justify-content:center;gap:10px}
+.flight-arrival button{display:flex;justify-content:center;align-items:center;gap:6px;flex:1;min-width:0;max-width:235px;font:600 clamp(17px,4vw,21px)/1.15 Fredoka,system-ui;min-height:58px;border:2px solid #dfab3b;border-radius:18px;background:linear-gradient(#ffec9e,#f9ce51);box-shadow:inset 0 2px white,0 3px #b57718;color:#193552;touch-action:manipulation}
+.flight-arrival button+button{background:#f4faff;border-color:#b0d9ff;box-shadow:0 3px #6396c5}
+.flight-arrival button:active{transform:translateY(2px);box-shadow:none}
+.flight-arrival button svg{flex-shrink:0;width:21px;stroke-width:2.6}
+@media(max-height:500px) and (orientation:landscape){
+ .flight-adventure .replay:has(.flight-arrival){grid-template-columns:minmax(0,1fr) clamp(184px,27vw,260px);grid-template-rows:auto minmax(150px,1fr);grid-template-areas:"top top" "sky steer"}
+ .flight-arrival{font-size:19px;padding:6px;gap:8px}
+ .flight-arrival>div{flex-direction:column}
+ .flight-arrival button{min-height:48px;max-width:none}
+}

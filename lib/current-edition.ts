@@ -1,6 +1,6 @@
 import base from '@edition';
 import {allCards} from './sample-hangar';
-import {parseGift,giftState} from './gifts';
+import {parseGift,giftState,colors,type Gift} from './gifts';
 
 const page=typeof window==='undefined'?new URL('https://localhost/'):new URL(window.location.href);
 const tokenFor=(hash:string)=>hash.startsWith('#g=')?hash.slice(3).split('!')[0]:'';
@@ -11,12 +11,22 @@ export const preview=page.searchParams.has('preview');
 const overrides=gift?giftState(gift,preview):undefined;
 const edition={...base,...overrides};
 export default edition;
+// The shared demo gets a first flight too. Never create a synthetic gift
+// or another album for a demo visitor. Standalone editions retain their own entry.
+export const introduction:Gift|null=gift??(base.id==='plane-spotter'&&!invalidGift?
+ {id:base.id,name:'',pilot:'13000',route:5,cards:base.starterCards}:null);
+const seenKey=overrides?.seenKey??base.id+'-welcomed';
+let dismissed=false;
 export function shouldWelcome(){
- if(!overrides)return false;
- try{return preview||localStorage.getItem(overrides.seenKey)!=='1';}catch{return true;}
+ if(!introduction||dismissed)return false;
+ try{return preview||localStorage.getItem(seenKey)!=='1';}catch{return true;}
 }
+// Only a deliberate trip Home or reaching the final destination dismisses
+// the card. Back, reload, a slow map and an interrupted takeoff do not.
 export function markWelcomed(){
- if(overrides&&!preview)try{localStorage.setItem(overrides.seenKey,'1');}catch{}
+ if(!introduction)return;
+ dismissed=true;
+ if(!preview)try{localStorage.setItem(seenKey,'1');}catch{}
 }
 const prefix=gift?'g='+token:'';
 export const homeURL='./'+(gift?(preview?'?preview':'')+'#'+prefix:'');
@@ -25,15 +35,22 @@ export const guideHash=(view:string)=>prefix?prefix+'!'+view:view;
 export const guideView=(hash:string)=>prefix?hash.split('!')[1]||'':hash.slice(1);
 export function usePilotIcon(){
  const pilot=document.querySelector('svg.pilot-badge');
- if(!pilot)return;
+ if(!pilot||!gift)return;
  const image=new Image();
  image.onload=()=>{
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=512;
   const ctx=canvas.getContext('2d');
   if(!ctx)return;
-  ctx.fillStyle='#edf6ff';ctx.fillRect(0,0,512,512);
-  ctx.drawImage(image,4,56,504,399);
+  const sky=ctx.createLinearGradient(0,0,0,512);
+  sky.addColorStop(0,colors[Number(gift!.pilot[3])]);sky.addColorStop(1,'#122f52');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,512,512);
+  ctx.fillStyle='#ffcd58';
+  for(const x of [58,454]){
+   ctx.beginPath();ctx.moveTo(x,64);ctx.lineTo(x+8,86);ctx.lineTo(x+28,94);
+   ctx.lineTo(x+8,102);ctx.lineTo(x,124);ctx.lineTo(x-8,102);ctx.lineTo(x-28,94);ctx.lineTo(x-8,86);ctx.fill();
+  }
+  ctx.drawImage(image,-30,21,572,453);
   for(const icon of document.querySelectorAll<HTMLLinkElement>('link[rel="apple-touch-icon"],link[rel="icon"]'))icon.href=canvas.toDataURL();
  };
  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(pilot));
@@ -46,6 +63,10 @@ export function startEdition(){
  });
  if(!gift)return;
  document.title=edition.brand+' '+edition.title;
+ const title=document.createElement('meta');
+ title.name='apple-mobile-web-app-title';title.content='Captain '+gift.name;
+ document.head.append(title);
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',colors[Number(gift.pilot[3])]);
  // A generic start_url would send an installed shortcut back to the demo.
  // Use this document as the shortcut, keeping gift details in the fragment.
  document.querySelector('link[rel="manifest"]')?.remove();

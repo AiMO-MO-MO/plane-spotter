@@ -25,6 +25,7 @@ for(const name of ['app.js','styles.css','request/form.js','request/form.css']){
 if(existsSync('workshop/check-request.mjs')){
  run(tsc,'-p','workshop');
  run('workshop/check-request.mjs');
+ if(existsSync('workshop/check-review.mjs'))run('workshop/check-review.mjs');
  run('workshop/build.mjs');
  const file='Captain Workshop.html';
  const html=path=>readFileSync(path,'utf8').replaceAll('\r\n','\n');

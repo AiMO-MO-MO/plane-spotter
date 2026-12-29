@@ -41,10 +41,12 @@ export function audit(out,primary,assets='static'){
  const expected=new Set([...files(assets),'app.js','styles.css','index.html','.nojekyll']);
  if(primary)for(const x of ['request/index.html','request/form.js','request/form.css'])expected.add(x);
  for(const name of files(out)){
-  if(!expected.delete(name)||/(request-key|flight-request-|workshop|\.env|\.pem$|\.key$)/i.test(name))
+  if(!expected.delete(name)||/(request-key|badge-private|flight-request-|workshop|\.env|\.pem$|\.key$)/i.test(name))
    throw Error('Unexpected file. Review before publishing '+out+'/'+name);
   if(/\.(?:js|mjs|html|css|json)$/i.test(name)){
    const source=readFileSync(join(out,name),'utf8');
+   if(/["']?kty["']?\s*:\s*["']EC["']/.test(source)&&/\bd["']?\s*:\s*["'][\w-]{43}["']/.test(source))
+    throw Error('Private signing key in output: '+name);
    if(/-----BEGIN [\w ]*PRIVATE KEY-----|["']?kty["']?\s*:\s*["']RSA["']/i.test(source)&&
     /-----BEGIN [\w ]*PRIVATE KEY-----|\b(?:dp|dq|qi)["']?\s*:\s*["'][\w-]{60}/.test(source))
     throw Error('Private key in output: '+name);

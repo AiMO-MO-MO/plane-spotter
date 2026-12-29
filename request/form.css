@@ -67,5 +67,8 @@ details p{margin-top:16px}
 .match,.reference small{margin-top:10px}
 .match span{height:24px;width:24px;border:1px solid #163654;border-radius:50%}
 .done{margin-top:16px}
+.portrait-choice{margin:14px 0 10px;background:#fff5d9;border:1px solid #f3d18b;border-radius:16px;padding:13px}
+.portrait-choice .consent{margin:0 0 6px;padding:0;background:none;font-weight:700}
+.portrait-choice small{color:#524526}
 .looks{display:flex;flex-wrap:wrap;gap:6px}
 .looks [aria-pressed=true]{background:#16466e;border-color:#16466e;color:white}

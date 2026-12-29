@@ -31,6 +31,7 @@ function Form(){
  const [photo,setPhoto]=useState(''),[busy,work]=useState(false),[error,warn]=useState('');
  const [places,setPlaces]=useState<Place[]>([]),[agree,consent]=useState(false);
  const [file,ready]=useState<File|null>(null),[notice,tell]=useState(''),[cached,remember]=useState(false);
+ const [ai,allowAI]=useState(false);
  const [include,includePhoto]=useState(false),[photoError,photoWarn]=useState('');
  const [target,selectTarget]=useState<'Hair'|'Skin'>('Hair');
  const [swatch,suggest]=useState<number|null>(null);
@@ -52,7 +53,7 @@ function Form(){
   work(true);warn('');tell('');
   try{
    const id=freshId(),key=newRouteKey();
-   const data=await sealRequest({id,key,v:1,name:name.trim(),aircraft:plane[0],pilot,photo:passPhoto(photo,include),places:actual,route});
+   const data=await sealRequest({id,key,v:1,name:name.trim(),aircraft:plane[0],pilot,photo:passPhoto(photo,include&&!ai),...(ai?{pilotAI:true as const,pilotPhoto:photo}:{}),places:actual,route});
    const packet=new File([data],'Flight-request-'+id.slice(0,6)+'.txt',{type:'text/plain'});
    remember(actual.length>0&&rememberRouteKey(id,key));ready(packet);window.scrollTo(0,0);
   }catch{warn('Couldn’t make the file. Try Safari or Chrome, or remove the photo.');}
@@ -90,11 +91,11 @@ function Form(){
    <label>Nickname<input autoComplete="off" value={name} onChange={e=>setName(e.target.value)} maxLength={16} placeholder="Sunny"/></label>
    <small>{name&&!validName(name.trim())?'Use letters, spaces, apostrophes or hyphens.':'Anyone with the finished pass can see this. Skip full names.'}</small>
    <button className="fold" aria-expanded={edit} aria-controls="pilot" onClick={()=>customize(!edit)}>
-    Customize the pilot <ChevronDown/></button>
+    Customize the pilot{ai?' · AI portrait':''} <ChevronDown/></button>
    <div className="editor" hidden={!edit} id="pilot">
     <input hidden ref={image} type="file" accept="image/*" onChange={async e=>{
      const f=e.target.files?.[0];e.target.value='';if(!f)return;
-     work(true);photoWarn('');includePhoto(false);suggest(null);
+     work(true);photoWarn('');includePhoto(false);allowAI(false);consent(false);suggest(null);
      try{setPhoto(await makePortrait(f));}catch{photoWarn('Try a smaller JPEG or PNG. You can skip the photo.');}
      finally{work(false);}
     }}/>
@@ -107,17 +108,21 @@ function Form(){
       <Pilot code={pilot}/>
      </div>
      <div className="looks">{(['Hair','Skin'] as const).map(t=><button key={t} aria-pressed={t===target} onClick={()=>{selectTarget(t);suggest(null);}}>{t}</button>)}
-      <button onClick={()=>{setPhoto('');includePhoto(false);suggest(null);photoWarn('');}} aria-label="Remove photo"><X size={16}/>Remove</button>
+      <button onClick={()=>{setPhoto('');includePhoto(false);allowAI(false);consent(false);suggest(null);photoWarn('');}} aria-label="Remove photo"><X size={16}/>Remove</button>
      </div>
      {swatch===null?<small>Tap the photo to match a {target.toLowerCase()} color or pick a swatch below.</small>:
       <button className="match" onClick={()=>{(target==='Hair'?setLocks:setTone)(swatch);suggest(null);}}>
        <span style={{background:(target==='Hair'?hair:skin)[swatch]}}/>Use {(target==='Hair'?hairNames:skinNames)[swatch]} for {target.toLowerCase()}
       </button>}
-     <label className="consent"><input type="checkbox" checked={include} onChange={e=>includePhoto(e.target.checked)}/>Include photo on boarding pass</label>
-     <small>{include?'The maker will receive a copy. The game uses the drawing.':'The photo stays on this device. The pass and game use the drawing.'}</small>
+     <div className="portrait-choice">
+      <label className="consent"><input type="checkbox" checked={ai} onChange={e=>{allowAI(e.target.checked);includePhoto(false);consent(false);}}/>Make a custom AI pilot</label>
+      <small>I allow the maker to send this photo to OpenAI to illustrate my child as a pilot. Anyone with the gift link or pass can see the illustration.</small>
+     </div>
+     {!ai&&<label className="consent"><input type="checkbox" checked={include} onChange={e=>{includePhoto(e.target.checked);consent(false);}}/>Include photo on boarding pass only</label>}
+     <small>{ai?'The picture goes to the maker for illustration only. The original stays off the pass.':include?'The maker gets a print copy. The app uses your cartoon.':'The photo stays on this device. The pass and game use the drawing.'}</small>
     </div>:<>
      <button className="photo" disabled={busy} onClick={()=>image.current?.click()}><Camera/>Add a photo · optional</button>
-     <small>Match colors here or include a photo on the pass.</small>
+     <small>Optional · Choose a photo for an AI pilot, or build a cartoon below.</small>
      <Pilot code={pilot}/>
     </>}
     {photoError&&<p role="alert">{photoError}</p>}
@@ -146,7 +151,7 @@ function Form(){
     {places.length>0&&<small>Only share places you have permission to use. The maker may look them up with Photon or a map service. The game requests map imagery around the route. This browser saves an unlock key for the finished flight.</small>}
    </details>
   </section>
-  <div className="privacy"><LockKeyhole/><span>You’ll choose who gets the encrypted file. The maker can see your nickname and pilot choices{include?' plus the photo':''}{actual.length?' and the places you added':''}.</span></div>
+  <div className="privacy"><LockKeyhole/><span>You’ll choose who gets the encrypted file. The maker can see your nickname and pilot choices{ai?', the photo for AI illustration':include?' plus the print photo':''}{actual.length?' and the places you added':''}.</span></div>
   <label className="consent"><input type="checkbox" checked={agree} onChange={e=>consent(e.target.checked)}/>I’m a parent or guardian and agree to share these details with the maker for this gift.</label>
   {error&&<p role="alert">{error}</p>}
   <button disabled={!valid} className="go" onClick={prepare}>{busy?'Preparing…':'Make request file'}</button>

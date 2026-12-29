@@ -4,6 +4,8 @@ editions/
 builds/
 workshop/
 **/request-key.json
+**/badge-private.json
+/Captain Workshop.cmd
 Flight-request-*.txt
 Captain Workshop.html
 .env*

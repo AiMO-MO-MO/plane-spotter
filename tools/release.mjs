@@ -27,6 +27,7 @@ if(existsSync('workshop/check-request.mjs')){
  run('workshop/check-request.mjs');
  if(existsSync('workshop/check-review.mjs'))run('workshop/check-review.mjs');
  run('workshop/build.mjs');
+ if(existsSync('workshop/check-pilot.mjs'))run('workshop/check-pilot.mjs');
  const file='Captain Workshop.html';
  const html=path=>readFileSync(path,'utf8').replaceAll('\r\n','\n');
  console.log(existsSync(file)&&html(file)===html('builds/workshop/'+file)

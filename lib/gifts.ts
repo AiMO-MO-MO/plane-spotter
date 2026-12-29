@@ -1,5 +1,5 @@
-// v1 links are portable. Only the nickname, pilot palette and curated catalog
-// codes belong here. Never deserialize arbitrary URLs, text, photos or routes.
+// Existing v1 passes stay valid. Optional signed badge follows the route.
+// Never parse a link as a remote image URL or as raw markup.
 export const giftBase='https://aimo-mo-mo.github.io/plane-spotter/';
 // Numeric slots are printed on previously issued passes. Append, never reorder.
 export const routeNames=['Lake Travis','Golden Gate','Grand Canyon','Austin skyline','Oʻahu','Lake Georgetown','Galveston'];
@@ -7,7 +7,7 @@ export const skin=['#ffe0c0','#f6bb8a','#cf8651','#985334','#603327'];
 export const hair=['#463029','#201f2c','#d8753b','#f3c050','#946038'];
 export const colors=['#245ba7','#00847a','#b24457','#7450b6'];
 export const styles=['Sweep','Curls','Pigtails','Short'];
-export type Gift={id:string;name:string;pilot:string;route:number;cards:string[];tour?:string};
+export type Gift={id:string;name:string;pilot:string;route:number;cards:string[];tour?:string;badge?:string};
 export const flightName=(g:Gift)=>g.tour?'Family flyover':routeNames[g.route];
 export function freshId(){
  return Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -17,9 +17,18 @@ export function validName(text:string){
 }
 export function encodeGift(g:Gift){
  const name=btoa(String.fromCharCode(...new TextEncoder().encode(g.name))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
- return '1.'+[g.id,name,g.pilot,g.route,g.cards.join('-')].join('.')+(g.tour?'~'+g.tour:'');
+ return '1.'+[g.id,name,g.pilot,g.route,g.cards.join('-')].join('.')+(g.tour?'~'+g.tour:'')+(g.badge?':'+g.badge:'');
 }
 export function parseGift(token:string,allowed:Set<string>):Gift|null{
+ if(token.length>2150)return null;
+ if(token.includes(':')){
+  const [body,badge,...other]=token.split(':');
+  if(other.length||!body)return null;
+  const gift=parseGift(body,allowed);
+  // Allow a truncated copied badge to fall back to the editable cartoon.
+  if(gift&&/^[A-Za-z0-9_-]{40,1380}\.[A-Za-z0-9_-]{86}$/.test(badge))gift.badge=badge;
+  return gift;
+ }
  if(token.includes('~')){
   const [base,tour,...extra]=token.split('~');
   if(extra.length||tour.length>460||!/^[\w-]+\.\.[\w-]+\.[\w-]+\.[\w-]+$/.test(tour))return null;

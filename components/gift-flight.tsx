@@ -7,7 +7,7 @@ import {routeNames,colors,type Gift} from '../lib/gifts';
 import {markWelcomed,preview} from '../lib/current-edition';
 import {destinations} from '../lib/airfields';
 import FlightView from './flight-view';
-import Pilot from './pilot';
+import Pilot from './gift-pilot';
 import Postcard from './postcard';
 import {makeTour,type Tour,type Stop} from '../lib/family-trip';
 import {openRoute,savedRouteKey,rememberRouteKey} from '../lib/pass-route';

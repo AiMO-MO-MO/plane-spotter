@@ -7,6 +7,12 @@ const tokenFor=(hash:string)=>hash.startsWith('#g=')?hash.slice(3).split('!')[0]
 const token=base.id==='plane-spotter'?tokenFor(page.hash):'';
 export const gift=token?parseGift(token,new Set(allCards.map(c=>c.key.slice(6)))):null;
 export const invalidGift=base.id==='plane-spotter'&&page.hash.startsWith('#g=')&&!gift;
+export let badgeImage='';
+export async function prepareBadge(){
+ if(!gift?.badge)return;
+ const {verifyBadge}=await import('./badge');
+ badgeImage=await verifyBadge(gift);
+}
 export const preview=page.searchParams.has('preview');
 const overrides=gift?giftState(gift,preview):undefined;
 const edition={...base,...overrides};
@@ -35,7 +41,7 @@ export const guideHash=(view:string)=>prefix?prefix+'!'+view:view;
 export const guideView=(hash:string)=>prefix?hash.split('!')[1]||'':hash.slice(1);
 export function usePilotIcon(){
  const pilot=document.querySelector('svg.pilot-badge');
- if(!pilot||!gift)return;
+ if((!badgeImage&&!pilot)||!gift)return;
  const image=new Image();
  image.onload=()=>{
   const canvas=document.createElement('canvas');
@@ -50,10 +56,11 @@ export function usePilotIcon(){
    ctx.beginPath();ctx.moveTo(x,64);ctx.lineTo(x+8,86);ctx.lineTo(x+28,94);
    ctx.lineTo(x+8,102);ctx.lineTo(x,124);ctx.lineTo(x-8,102);ctx.lineTo(x-28,94);ctx.lineTo(x-8,86);ctx.fill();
   }
-  ctx.drawImage(image,-30,21,572,453);
+  if(badgeImage)ctx.drawImage(image,0,0,512,512);
+  else ctx.drawImage(image,-30,21,572,453);
   for(const icon of document.querySelectorAll<HTMLLinkElement>('link[rel="apple-touch-icon"],link[rel="icon"]'))icon.href=canvas.toDataURL();
  };
- image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(pilot));
+ image.src=badgeImage||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(pilot!));
 }
 export function startEdition(){
  if(base.id!=='plane-spotter')return;

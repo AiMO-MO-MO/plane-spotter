@@ -1,5 +1,5 @@
 "use client";
-import Pilot from "./pilot";
+import Pilot from './gift-pilot';
 import {PlaneTakeoff} from 'lucide-react';
 import {colors} from '../lib/gifts';
 import edition,{gift,guideURL,introduction} from '../lib/current-edition';

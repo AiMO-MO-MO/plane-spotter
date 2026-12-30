@@ -5,10 +5,17 @@ import {useEffect,useRef,useState} from 'react';
 import {Download,Upload,LockKeyhole,Trash2,X} from 'lucide-react';
 import type {Sighting} from '../lib/collection';
 
+import {gift} from '../lib/current-edition';
+
+function totals(sightings:number,photos:number,favorites:number){
+ return [sightings+' sighting',photos+' photo',favorites+' favorite'].map(t=>t.startsWith('1 ')?t:t+'s').join(' · ');
+}
+
 type Props={sighting?:Sighting;onRemove?:(id:string)=>void};
 export default function ParentTools({sighting,onRemove}:Props){
  const modal=useRef<HTMLDialogElement>(null),run=useRef(0);
- const [step,setStep]=useState<'loading'|'setup'|'ready'|'photo'|'clear'|'forget'|'failure'|'backup'|'restore'|'download'|'restored'>('loading');
+ const [step,setStep]=useState<'loading'|'setup'|'ready'|'photo'|'clear'|'forget'|'failure'|'backup'|'restore'|'review'|'download'|'restored'>('loading');
+ const [summary,describe]=useState('');
  const [busy,setBusy]=useState(false),[message,say]=useState(''),[pin,setPin]=useState(''),[again,setAgain]=useState('');
  const clear=()=>{setPin('');setAgain('');say('');};
  const [code,setCode]=useState(''),[file,setFile]=useState<File>(),[url,setUrl]=useState('');
@@ -30,9 +37,15 @@ export default function ParentTools({sighting,onRemove}:Props){
   setBusy(true);say('');
   try{
    const transfer=step==='backup'?transferCode():code.trim();
-   const response=await deviceParent(step==='backup'||step==='restore'?{action:step,pin,code:transfer,file}:
+   const response=await deviceParent(step==='backup'||step==='restore'||step==='review'?{action:step==='restore'?'inspect':step==='review'?'restore':'backup',pin,code:transfer,file}:
     step==='setup'?{action:'setup',pin}:{action:step==='clear'||step==='forget'?step:'remove',id:sighting?.id,pin});
+   if(step==='restore'&&response.ok){
+    const {sightings,photos,favorites,skipped}=await response.json();
+    describe(totals(sightings,photos,favorites)+(skipped?' · '+skipped+' already here':''));
+    setStep('review');return;
+   }
    clear();
+   if(step==='review'&&!response.ok)setStep('restore');
    if(response.status===409){setStep(step==='setup'?(sighting?'photo':'ready'):'setup');return;}
    if(response.status===404){say('Save a sighting or favorite first.');return;}
    if(response.status===413){say('This album is larger than the 32 MB backup limit. The originals are still here.');return;}
@@ -40,9 +53,10 @@ export default function ParentTools({sighting,onRemove}:Props){
    if(!response.ok){say(response.status===403?'That PIN didn’t match.':response.status===429?'Please wait five minutes before trying again.':'Reopen the album and try again.');return;}
    if(step==='setup'){setStep(sighting?'photo':'ready');return;}
    if(step==='backup'){
+    describe(totals(Number(response.headers.get('x-sightings')),Number(response.headers.get('x-photos')),Number(response.headers.get('x-favorites'))));
     setUrl(URL.createObjectURL(await response.blob()));setCode(transfer);setStep('download');return;
    }
-   if(step==='restore'){
+   if(step==='review'){
     const {added,retryHearts}=await response.json();
     setCode('');setFile(undefined);setStep('restored');
     say(added+' new sighting'+(added===1?'':'s')+' added. '+(retryHearts?'Favorites couldn’t be saved. Free space and restore again.':'Favorites merged. Existing sightings kept.'));
@@ -51,7 +65,7 @@ export default function ParentTools({sighting,onRemove}:Props){
    if(step==='clear'||step==='forget'){window.location.reload();return;}
    const {removed}=await response.json() as {removed:string};
    if(removed&&removed===sighting?.id){modal.current?.close();onRemove?.(removed);}
-  }catch{say('Check the album before trying again.');}
+  }catch{if(step==='review'){clear();setStep('restore');}say('Check the album before trying again.');}
   finally{setBusy(false);}
  }
  function field(label:string,value:string,set:(s:string)=>void){
@@ -75,10 +89,21 @@ export default function ParentTools({sighting,onRemove}:Props){
     {canForgetRoute()&&<button onClick={()=>{clear();setStep('forget');}}>Forget family flight key</button>}
     <button onClick={()=>{clear();setStep('clear');}}>Clear sightings in this album</button>
    </>:step==='download'?<>
-    <p>Save this code separately before closing. It only works with this file.</p>
+    <p><b>{summary}</b></p>
+    <p>Keep this code separate from the file. You’ll need both.</p>
     <input className="transfer-code" aria-label="Transfer code to keep" readOnly value={code} onFocus={e=>e.target.select()}/>
-    <a className="album-save" href={url} download="Plane-album.bin"><Download size={18}/>Save encrypted file</a>
+    <button onClick={async()=>{try{await navigator.clipboard.writeText(code);say('Code copied. Save it in a safe place.');}catch{say('Press and hold the code to copy it.');}}}>Copy code</button>
+    {message&&<p role="status">{message}</p>}
+    <a className="album-save" href={url} download={'Plane-album-'+gift?.id.slice(0,6)+'-'+new Date().toISOString().slice(0,10)+'.bin'}><Download size={18}/>Save encrypted file</a>
     <p>On the new phone, open this same gift. Go to Our cards → Grown-ups → Restore album. Keep both the file and code private.</p>
+   </>:step==='review'?<>
+    <h3>Add to {gift?.name}’s album?</h3>
+    <p>{summary}</p>
+    <p>Existing sightings stay as they are. A backup can bring back sightings you cleared.</p>
+    <div className="grown-actions">
+     <button disabled={busy} onClick={()=>{clear();setStep('restore');}}>Back</button>
+     <button disabled={busy} onClick={submit}>{busy?'One moment…':'Merge album'}</button>
+    </div>
    </>:step==='restored'?<>
     <p role="status">{message}</p>
     <button onClick={()=>modal.current?.close()}>Done</button>
@@ -102,7 +127,7 @@ export default function ParentTools({sighting,onRemove}:Props){
     <div className="grown-actions">
      <button disabled={busy} onClick={()=>modal.current?.close()}>Cancel</button>
      <button className={destructive?'danger':''} disabled={busy||pin.length!==6||step==='setup'&&again.length!==6||step==='restore'&&(!file||!code)} onClick={submit}>
-      {destructive&&<Trash2 size={18}/>}{busy?'One moment…':step==='backup'?'Prepare backup':step==='restore'?'Merge album':clearing?'Delete sightings':forgetting?'Forget key':removing?'Remove photo':'Set PIN'}
+      {destructive&&<Trash2 size={18}/>}{busy?'One moment…':step==='backup'?'Prepare backup':step==='restore'?'Check backup':clearing?'Delete sightings':forgetting?'Forget key':removing?'Remove photo':'Set PIN'}
      </button>
     </div>
    </>}

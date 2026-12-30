@@ -41,7 +41,7 @@ test('every aircraft can lead a starter deck and no flight becomes a sighting',(
  }
 });
 
-const bundled=buildSync({stdin:{contents:`export * from './lib/current-edition';export {destinations,practiceTrip} from './lib/airfields';`,resolveDir:'.'},
+const bundled=buildSync({stdin:{contents:`export * from './lib/current-edition';export {default} from './lib/current-edition';export {destinations,practiceTrip} from './lib/airfields';`,resolveDir:'.'},
  bundle:true,platform:'node',format:'cjs',write:false}).outputFiles[0].text;
 function open(href,storage){
  const mod={exports:{}};
@@ -95,6 +95,30 @@ test('the generic link always opens Home without touching welcome storage',()=>{
   assert.equal(open(giftBase+'?preview',store).shouldWelcome(),false);
  }
 });
+test('100 same-name gifts keep separate welcome, preview, guide and album scopes',()=>{
+ const store=new Map(),scope=new Set(),links=[];
+ for(let i=0;i<100;i++){
+  const g={...gift,id:freshId(),route:i%7};
+  const link=giftLink(g);
+  links.push(link);
+  const app=open(link,store);
+  assert.equal(app.shouldWelcome(),true);
+  const preview=open(giftLink(g,true),store);
+  preview.markWelcomed();
+  assert.equal(store.size,i);
+  for(const item of [app,preview]){
+   scope.add(item.default.id);
+   const guide=open(new URL(item.guideURL,link).href,store);
+   assert.equal(guide.default.id,item.default.id);
+   assert.equal(guide.gift.id,g.id);
+  }
+  app.markWelcomed();
+ }
+ assert.equal(scope.size,200);
+ for(const link of links)assert.equal(open(link,store).shouldWelcome(),false);
+ assert.equal(store.size,100);
+});
+
 test('storage blocked still permits Home for this page',()=>{
  const app=open(url,{get(){throw Error('unavailable')},set(){throw Error('unavailable')}});
  assert.equal(app.shouldWelcome(),true);

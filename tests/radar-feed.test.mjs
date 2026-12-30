@@ -1,6 +1,40 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRadarFeed} from '../lib/radar-feed.mjs';
+test('100 simulated phones on a rate-limited network stagger retries and honor server pauses',async()=>{
+ let now=Date.now(),calls=0;
+ const readers=Array.from({length:100},(_,i)=>createRadarFeed(async()=>{
+  calls++;
+  return new Response('',{status:429,headers:{'Retry-After':'30'}});
+ },()=>now,undefined,()=>i/100));
+ await Promise.all(readers.map(f=>f.scan(area)));
+ assert.equal(calls,100);
+ const waits=readers.map(f=>f.wait());
+ assert.ok(Math.min(...waits)>=30&&Math.max(...waits)<=50);
+ assert.ok(new Set(waits).size>=20);
+ now+=29000;
+ await Promise.all(readers.map(f=>f.target(plane.hex)));
+ assert.equal(calls,100);
+ now+=1000;
+ await Promise.all(readers.map(f=>f.scan(area)));
+ assert.equal(calls,101);
+});
+test('a slower tab cannot erase the browser cooldown or keep location in storage',async()=>{
+ let now=Date.now(),resolve;
+ const map=new Map(),storage={setItem:(k,v)=>map.set(k,v),getItem:k=>map.get(k)};
+ const a=createRadarFeed(()=>new Promise(r=>resolve=r),()=>now,storage);
+ const pending=a.scan(area);
+ const key=[...map.keys()][0];
+ map.set(key,String(now+3600000));
+ resolve(new Response('',{status:429}));
+ await pending;
+ assert.equal(map.size,1);
+ assert.equal(map.get(key),String(now+3600000));
+ const b=createRadarFeed(()=>assert.fail('should not request'),()=>now,storage);
+ assert.equal(b.wait(),3600);
+ assert.equal(await b.scan(area),null);
+ assert.equal(await b.target(plane.hex),null);
+});
 const area={lat:36.1337,lon:-86.6824};
 const plane={hex:'a34567',lat:36.14,lon:-86.68,alt_baro:5300,seen_pos:.3,t:'C172'};
 test('partial radio messages do not hide a valid position or become a new fix',async()=>{

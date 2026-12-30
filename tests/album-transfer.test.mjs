@@ -53,6 +53,7 @@ test('PIN-protected transfer works across hosts, handles corrected passes and ne
  assert.equal((await original.deviceParent({action:'backup',pin:newPin,code})).status,403);
  const response=await original.deviceParent({action:'backup',pin,code});
  assert(response.ok);
+ assert.deepEqual(['x-sightings','x-photos','x-favorites'].map(k=>response.headers.get(k)),['2','2','1']);
  const file=await response.blob();
  const contents=await original.unpackAlbum(id,code,file);
  assert.deepEqual(Object.keys(contents).sort(),['hearts','rows']);
@@ -67,7 +68,13 @@ test('PIN-protected transfer works across hosts, handles corrected passes and ne
  const sibling=device([],other);
  await sibling.deviceParent({action:'setup',pin:newPin});
  assert.equal((await sibling.deviceParent(restore)).status,422);
+ const review={...restore,action:'inspect'};
+ assert.equal((await sibling.deviceParent(review)).status,422);
  assert.equal(sibling.books.size,0);
+ assert.equal((await replacement.deviceParent({...review,pin})).status,403);
+ assert.deepEqual(await (await replacement.deviceParent(review)).json(),{sightings:1,photos:1,favorites:1,skipped:1});
+ assert.equal(target.books.size,1);
+ assert.equal(target.storage.get(hearts),'["reg:N9643C"]');
  assert.equal((await replacement.deviceParent({...restore,code:target.transferCode()})).status,422);
  assert.equal((await replacement.deviceParent({...restore,file:file.slice(0,-1)})).status,422);
  assert.equal(target.books.size,1);
@@ -78,6 +85,7 @@ test('PIN-protected transfer works across hosts, handles corrected passes and ne
  target.block(false);
  assert.deepEqual(await (await replacement.deviceParent(restore)).json(),{added:1});
  assert.deepEqual(await (await target.deviceParent(restore)).json(),{added:0});
+ assert.deepEqual(await (await replacement.deviceParent(review)).json(),{sightings:0,photos:0,favorites:0,skipped:2});
  assert.equal(target.books.get('first').photo,null);
  assert.equal(target.books.get('second').photo,two.photo);
  assert.equal(target.storage.get(hearts),'["reg:N9643C","type:C172"]');

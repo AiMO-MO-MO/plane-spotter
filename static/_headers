@@ -1,0 +1,12 @@
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src-attr 'none'
+  Referrer-Policy: strict-origin
+  Permissions-Policy: microphone=(), display-capture=(), payment=(), usb=()
+
+/
+  Permissions-Policy: camera=(self), geolocation=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self)
+
+/request/*
+  Permissions-Policy: camera=(), geolocation=(), accelerometer=(), gyroscope=(), magnetometer=()

@@ -3,7 +3,27 @@ import {strict as assert} from 'node:assert';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {publicSettings,editions,audit,verifyDetector} from '../tools/releases.mjs';
+import {publicSettings,editions,audit,verifyDetector,protectedPage} from '../tools/releases.mjs';
+import {readFileSync} from 'node:fs';
+
+test('both pages reject framing and only the spotter can request sensors',()=>{
+ const rules=readFileSync('static/_headers','utf8').trim().split(/\r?\n\r?\n/);
+ for(const parent of [true,false]){
+  const headers=new Headers();
+  for(const rule of rules){
+   const [path,...lines]=rule.split(/\r?\n/);
+   if(path!=='/*'&&path!==(parent?'/request/*':'/'))continue;
+   for(const line of lines){
+    const i=line.indexOf(':');
+    headers.append(line.slice(0,i).trim(),line.slice(i+1).trim());
+   }
+  }
+  assert(protectedPage(headers,parent));
+  assert(!protectedPage(headers,!parent));
+  headers.delete('content-security-policy');
+  assert(!protectedPage(headers,parent));
+ }
+});
 
 function directory(t){
  const root=mkdtempSync(join(tmpdir(),'edition-test-'));

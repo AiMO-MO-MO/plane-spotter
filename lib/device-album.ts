@@ -57,7 +57,7 @@ async function verifier(pin:string,salt:string){
 
 export function canForgetRoute(){return !!(!preview&&gift?.tour&&savedRouteKey(gift.id));}
 export function canTransfer(){return !!gift&&!preview;}
-export async function deviceParent(options?:{action:'setup'|'remove'|'clear'|'forget'|'backup'|'restore';id?:string;pin:string;code?:string;file?:Blob}){
+export async function deviceParent(options?:{action:'setup'|'remove'|'clear'|'forget'|'backup'|'inspect'|'restore';id?:string;pin:string;code?:string;file?:Blob}){
  const key=edition.id+'-device-parent';
  const record=JSON.parse(localStorage.getItem(key)||'null');
  const reply=(status:number,value:object={})=>Response.json(value,{status});
@@ -77,7 +77,7 @@ export async function deviceParent(options?:{action:'setup'|'remove'|'clear'|'fo
   localStorage.setItem(key,JSON.stringify({...record,tries:tries%5,until:tries>=5?Date.now()+300000:0}));
   return reply(403);
  }
- if(action==='backup'||action==='restore'){
+ if(action==='backup'||action==='inspect'||action==='restore'){
   if(!canTransfer()||!gift||!options.code)return reply(400);
   const favorites=edition.id+'-device-hearts';
   const hearts=JSON.parse(localStorage.getItem(favorites)||'[]') as string[];
@@ -85,12 +85,20 @@ export async function deviceParent(options?:{action:'setup'|'remove'|'clear'|'fo
   if(action==='backup'){
    const rows=await cards();
    if(!rows.length&&!hearts.length)return reply(404);
-   try{return new Response(await packAlbum(gift.id,options.code,{rows,hearts}));}
+   try{return new Response(await packAlbum(gift.id,options.code,{rows,hearts}),{headers:{
+    'x-sightings':String(rows.length),'x-photos':String(rows.filter(r=>r.photo).length),'x-favorites':String(hearts.length)
+   }});}
    catch(e){if(e instanceof Error&&e.message==='Size')return reply(413);throw e;}
   }
   if(!options.file)return reply(400);
   const incoming=await unpackAlbum(gift.id,options.code,options.file).catch(()=>null);
   if(!incoming)return reply(422);
+  if(action==='inspect'){
+   const existing=new Set((await cards()).map(r=>r.id));
+   const missing=incoming.rows.filter(r=>!existing.has(r.id));
+   return reply(200,{sightings:missing.length,photos:missing.filter(r=>r.photo).length,
+    favorites:incoming.hearts.filter(k=>!hearts.includes(k)).length,skipped:incoming.rows.length-missing.length});
+  }
   const added=await cards(incoming.rows);
   const merged=[...new Set([...hearts,...incoming.hearts])];
   try{localStorage.setItem(favorites,JSON.stringify(merged));}

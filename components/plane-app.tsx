@@ -265,7 +265,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
   setScanning(true);setError('');
   try{
    // No reason to prompt for location when a fresh scan is blocked.
-   if(radarFeed.wait()>15&&!recentRadarArea())throw Error('Radar paused');
+   if(radarFeed.wait()>15)throw Error('Radar paused');
    const location=await radarLocation(navigator.geolocation,mode==='locate',auto);
    if(id!==nearbyRequestId.current||document.hidden)return;
    if(!location.place){setError('Ask a grown-up to help find your spot.');return;}
@@ -296,7 +296,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
    if(id!==nearbyRequestId.current)return;
    const seconds=Math.max(12,radarFeed.wait());
    // A transient outage must not cancel the remaining foreground scans.
-   nextScan.current=Date.now()+20000;
+   nextScan.current=Date.now()+Math.max(20,seconds)*1000;
    setSkyRetryAt(Date.now()+seconds*1000);setClock(Date.now());
    setError(seconds>60?'Radar’s resting. Let’s look at our cards!':'Radar’s taking a break. Try again soon!');
   }finally{
@@ -575,7 +575,7 @@ export default function PlaneApp({onGift}:{onGift:()=>void}){
  </div>}
  {screen==="today"&&<div className="kid-sky-page"><header className="tower-title"><button aria-label="Home" onClick={()=>navigate("home")}><ArrowLeft size={25}/></button><h1>{heading}</h1><button aria-label="Our cards" disabled={busy} onClick={openLog}>{busy?<span className="spinner"/>:<Layers size={24}/>}</button></header>
   {feature&&error&&<div className="message" role="status">{error}</div>}
-  <SkyDiscovery feature={feature} dots={skyList}
+  <SkyDiscovery onCards={openLog} feature={feature} dots={skyList}
    onChoose={choosePlane} onFind={huntPlane} onMeet={()=>feature&&openPlane(feature.plane)} onRefresh={()=>refresh()} onLocate={()=>refresh('locate')}
    busy={busy} scanning={scanning} wait={skyWait} message={busy?status:error||(scanning?'Searching…':!looked?'Ready to look?':reports.length?'Let’s scan again!':'Quiet sky!')}/>
  </div>}

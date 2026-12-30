@@ -41,7 +41,7 @@ export function audit(out,primary,assets='static'){
  const expected=new Set([...files(assets),'app.js','styles.css','index.html','.nojekyll']);
  if(primary)for(const x of ['request/index.html','request/form.js','request/form.css'])expected.add(x);
  for(const name of files(out)){
-  if(!expected.delete(name)||/(request-key|badge-private|flight-request-|workshop|\.env|\.pem$|\.key$)/i.test(name))
+  if(!expected.delete(name)||/(request-key|badge-private|flight-request-|private-gift-list|pilot-reference|plane-album|workshop|\.env|\.pem$|\.key$|^_worker\.js|^functions\/)/i.test(name))
    throw Error('Unexpected file. Review before publishing '+out+'/'+name);
   if(/\.(?:js|mjs|html|css|json)$/i.test(name)){
    const source=readFileSync(join(out,name),'utf8');
@@ -65,6 +65,13 @@ export function verifyDetector(out){
 
 // Only fixed public paths are requested. Never look up an individual pass.
 export const core=['index.html','app.js','styles.css','request/index.html','request/form.js','request/form.css','vision-core.mjs','photo-tools.mjs','vision-index.json','manifest.webmanifest'];
+export function protectedPage(headers,parent){
+ const policy=headers.get('permissions-policy')?.split(',').map(rule=>rule.trim())||[];
+ const csp=headers.get('content-security-policy')?.split(';').map(rule=>rule.trim())||[];
+ return headers.get('x-frame-options')==='DENY'&&headers.get('x-content-type-options')==='nosniff'&&
+  csp.includes("frame-ancestors 'none'")&&policy.includes('microphone=()')&&
+  ['camera','geolocation','accelerometer','gyroscope','magnetometer'].every(sensor=>policy.includes(sensor+(parent?'=()':'=(self)')));
+}
 export async function compareLive(load=fetch){
  const mismatch=[];
  const tag=Date.now();
@@ -73,6 +80,7 @@ export async function compareLive(load=fetch){
   url.searchParams.set('check',String(tag));
   const response=await load(url,{signal:AbortSignal.timeout(10000),redirect:'error',credentials:'omit'});
   if(!response.ok)throw Error('Live check unavailable for '+name+' (HTTP '+response.status+')');
+  if(name.endsWith('index.html')&&!protectedPage(response.headers,name.startsWith('request/')))mismatch.push(name+' headers');
   const normalized=s=>s.replaceAll('\r\n','\n');
   if(normalized(await response.text())!==normalized(readFileSync('dist/'+name,'utf8')))mismatch.push(name);
  }

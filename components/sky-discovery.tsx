@@ -29,9 +29,9 @@ function highlight(c:Choice){
 }
 type Props={
  feature:Choice|null;dots:Choice[];busy:boolean;scanning:boolean;message:string;wait:number;
- onChoose:(hex:string)=>void;onFind:()=>void;onMeet:()=>void;onRefresh:()=>void;onLocate:()=>void;
+ onCards:()=>void;onChoose:(hex:string)=>void;onFind:()=>void;onMeet:()=>void;onRefresh:()=>void;onLocate:()=>void;
 };
-export default function SkyDiscovery({feature,dots,onChoose,onFind,onMeet,onRefresh,onLocate,busy,scanning,message,wait}:Props){
+export default function SkyDiscovery({feature,dots,onCards,onChoose,onFind,onMeet,onRefresh,onLocate,busy,scanning,message,wait}:Props){
  const plane=feature?.plane;
  const info=planeDiscovery(plane??{});
  const flight=flightLabel(plane?.callsign);
@@ -108,6 +108,7 @@ export default function SkyDiscovery({feature,dots,onChoose,onFind,onMeet,onRefr
     <button aria-label="Meet the plane" onClick={onMeet} disabled={busy}><Plane size={23}/>{busy?'Opening…':'Meet it!'}</button>
    </div>
   </div>:<div className="tower-panel tower-empty" role="status"><h2>{message}</h2>
+   {!scanning&&!busy&&wait>60&&<button className="secondary check-sky" onClick={onCards}><Plane/>Our cards</button>}
    {!scanning&&!busy&&wait<=60&&<button className="secondary check-sky" disabled={wait>0} onClick={onRefresh}><RefreshCw/>{wait?'One moment…':'Look again!'}</button>}
   </div>}
  </section>;

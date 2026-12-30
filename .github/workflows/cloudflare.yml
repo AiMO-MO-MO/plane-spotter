@@ -1,0 +1,62 @@
+name: Publish Little Pilot
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: little-pilot-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'AiMO-MO-MO/plane-spotter' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install tools and locked app dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts --no-audit --no-fund pnpm@11.25.0 wrangler@4.177.0
+          "$RUNNER_TEMP/tools/node_modules/.bin/pnpm" install --frozen-lockfile --ignore-scripts
+      - name: Test, build and audit the public site
+        run: node tools/release.mjs
+      - name: Publish only the current main commit
+        id: deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          remote=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ "${remote%%[[:space:]]*}" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on main. Skipping this deployment."
+            exit 0
+          fi
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare Pages token}"
+          "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" pages deploy dist \
+            --project-name little-pilot-spotter --branch main --commit-hash "$GITHUB_SHA"
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - name: Check the live app and parent form
+        if: steps.deploy.outputs.published == 'true'
+        run: |
+          for delay in 0 5 10 20 30; do
+            sleep "$delay"
+            if node --input-type=module -e '
+              import { compareLive, core } from "./tools/releases.mjs";
+              const changed = await compareLive();
+              if (changed.length) throw Error("Waiting for: " + changed.join(", "));
+              console.log("All " + core.length + " core files match https://little-pilot-spotter.pages.dev/");
+            '; then exit 0; fi
+          done
+          exit 1

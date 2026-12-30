@@ -72,9 +72,11 @@ Open http://127.0.0.1:4184/ in the browser. The main branch contains the source.
 [Technology tracker](ROADMAP.md) · [Request form](https://little-pilot-spotter.pages.dev/request/)
 
 1. Work on the shared code here. Run `pnpm check:all` to check types, run tests, build the demo and every local edition, audit the outputs and, when installed, test the private maker. It does not publish. A failed check means do not publish any of those outputs.
-2. Run `python tools/cloudflare-package.py` and upload the resulting ZIP to the **little-pilot-spotter** production project in Cloudflare Pages. This is a direct upload. Pushing to main does not deploy it. Update the GitHub fallback separately with **dist only**, including .nojekyll. Run `pnpm check:live` after deployment. It repeats the local checks and compares ten core files with the public site. It does not test every image, a physical phone, other domains or an already open browser tab.
+2. Push to `main`. [Publish Little Pilot](https://github.com/AiMO-MO-MO/plane-spotter/actions/workflows/cloudflare.yml) runs the tests and public build in a clean checkout, audits **dist**, deploys it to **little-pilot-spotter** on Cloudflare Pages and compares ten live files. A failed build leaves the previous site live. If the live check fails, inspect the deployment before retrying. Use **Run workflow** on main to retry without a code change. The GitHub Pages fallback still uses its separate gh-pages branch.
 3. A family pass is a set of preferences loaded by the shared app. A fresh load after caches refresh gets the updated code with the original link. Never change the published origin, path, v1 codes or storage names in place. Keep old pass fixtures and add new formats alongside them.
 4. Separately hosted editions need their own upload from builds/<id>. Never upload builds as a whole or the private maker. A standalone maker is a local export. Review and replace that HTML when its build changes.
+
+The workflow uses two GitHub Actions repository secrets, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit on the hosting account). Only the publish step receives them. For a manual fallback, run `pnpm check:all`, then `python tools/cloudflare-package.py`, upload that ZIP to the same Pages project and run `pnpm check:live`.
 
 ## Make another edition
 

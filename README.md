@@ -1,6 +1,6 @@
 # Little Pilot’s Plane Spotter
 
-[Open the app](https://aimo-mo-mo.github.io/plane-spotter/) · [Explore planes](https://aimo-mo-mo.github.io/plane-spotter/?explore) · [Photo credits](https://aimo-mo-mo.github.io/plane-spotter/?credits)
+[Open the app](https://little-pilot-spotter.pages.dev/) · [Explore planes](https://little-pilot-spotter.pages.dev/?explore) · [Photo credits](https://little-pilot-spotter.pages.dev/?credits)
 
 Take a photo, find a plane on radar, or flip through a field guide together. Open **Our cards** to try 12 starter aircraft. Flip the Chinook and tap its back rotor, explore the A380’s two floors or choose **Fly!** on Devil Dog. No camera or location permission is needed for those activities.
 
@@ -28,7 +28,7 @@ The file is limited to 32 MiB. It does not include a parent PIN or family flight
 
 ## Parent requests
 
-[Plan a first flight](https://aimo-mo-mo.github.io/plane-spotter/request/) is for parents and guardians arranging a gift with the maker. A nickname is enough. Photos and places are optional. Tap a photo to suggest a hair or skin color, then confirm the swatch. By default the picture stays on the device. Choose **Include photo on boarding pass only** for a printed portrait and a cartoon in the app. Or choose **Make a custom AI pilot** to let the maker send a resized reference to OpenAI through Codex at review time. Anyone with the AI gift link or pass can see the approved illustration. The link never includes the reference photo. The form creates an encrypted attachment in the browser. Send it directly to the maker using Share or attach the downloaded text file. The website has no submissions inbox. The maker can read the attachment.
+[Plan a first flight](https://little-pilot-spotter.pages.dev/request/) is for parents and guardians arranging a gift with the maker. A nickname is enough. Photos and places are optional. Tap a photo to suggest a hair or skin color, then confirm the swatch. By default the picture stays on the device. Choose **Include photo on boarding pass only** for a printed portrait and a cartoon in the app. Or choose **Make a custom AI pilot** to let the maker send a resized reference to OpenAI through Codex at review time. Anyone with the AI gift link or pass can see the approved illustration. The link never includes the reference photo. The form creates an encrypted attachment in the browser. Send it directly to the maker using Share or attach the downloaded text file. The website has no submissions inbox. The maker can read the attachment.
 
 For a family flyover the maker checks the map pins, then packages them in encrypted form in the link. Open the pass in the browser used for the request. Another browser or a device with cleared storage will need the flight key from the maker. Keep the key separate from the pass. Anyone holding both can view the route. Map providers receive requests for the areas being viewed. The illustrated flight is fictional. Use up to four places at least 350 metres apart. Gaps over 140 km (87 miles) start a new local flight. A locked gift offers its scenic flight and **Grown-ups · Unlock family flight** for entering the separate key. Optional regional card mixes are themed teaching examples. They don’t record sightings or change photo identification.
 
@@ -43,13 +43,13 @@ The public key in this project is tied to this particular maker. Forks must supp
 
 ## Network and credits
 
-Plane spotting photos are processed locally. The browser contacts GitHub Pages for the site, [AvioADSB](https://avioadsb.org/) for a rounded search area or aircraft identifier and ADSBDB for aircraft and route information. Radar reports are filtered, grouped and converted for display under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Review [AvioADSB terms](https://avioadsb.org/terms) before commercial use.
+Plane spotting photos are processed locally. The browser contacts Cloudflare Pages (or GitHub Pages for older links) for the site, [AvioADSB](https://avioadsb.org/) for a rounded search area or aircraft identifier and ADSBDB for aircraft and route information. Radar reports are filtered, grouped and converted for display under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Review [AvioADSB terms](https://avioadsb.org/terms) before commercial use.
 
 The public demo replays observed points from the device or offers practice flights. There is no shared historical flight database. The optional OpenSky history lookup is excluded from the default bundle. Only set `licensedOpenSky` to true in an edition with a [written agreement for operational use](https://opensky-network.org/about/terms-of-use). Requests may fail when a provider blocks browser access.
 
 The app uses CesiumJS for flight views with Esri imagery, OpenStreetMap and Re:Earth terrain. Maps request visible areas. The app's referrer policy permits the HTTPS host only, without page paths, search terms or pass details. The parent form remains separate. Browser libraries and model files come from jsDelivr, esm.sh and Hugging Face. Online services receive normal network information such as the IP address.
 
-The [aircraft photo list](https://aimo-mo-mo.github.io/plane-spotter/?credits) includes photographer, license and source for the resized images. The additional Devil Dog photograph is by [Alan Wilson](https://commons.wikimedia.org/wiki/File:North_American_B-25J_Mitchell_%E2%80%983%E2%80%99_%E2%80%9CDevil_dog%E2%80%9D_(N9643C)_(49405449562).jpg) under [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). See static/fonts for the font licenses.
+The [aircraft photo list](https://little-pilot-spotter.pages.dev/?credits) includes photographer, license and source for the resized images. The additional Devil Dog photograph is by [Alan Wilson](https://commons.wikimedia.org/wiki/File:North_American_B-25J_Mitchell_%E2%80%983%E2%80%99_%E2%80%9CDevil_dog%E2%80%9D_(N9643C)_(49405449562).jpg) under [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). See static/fonts for the font licenses.
 
 [Read the latest gift sprint results and distribution notes](GIFT-REVIEW.md).
 
@@ -65,14 +65,14 @@ pnpm build
 python -m http.server 4184 --bind 127.0.0.1 --directory dist
 ```
 
-Open http://127.0.0.1:4184/ in the browser. The main branch contains the source. Publish the contents of dist at the root of the gh-pages branch, including .nojekyll.
+Open http://127.0.0.1:4184/ in the browser. The main branch contains the source. The [GitHub Pages fallback](https://aimo-mo-mo.github.io/plane-spotter/) serves the gh-pages branch. Keep issued passes on their original address because browser albums and route keys are stored separately per site.
 
 ## Maintaining every gift
 
-[Technology tracker](ROADMAP.md) · [Request form](https://aimo-mo-mo.github.io/plane-spotter/request/)
+[Technology tracker](ROADMAP.md) · [Request form](https://little-pilot-spotter.pages.dev/request/)
 
 1. Work on the shared code here. Run `pnpm check:all` to check types, run tests, build the demo and every local edition, audit the outputs and, when installed, test the private maker. It does not publish. A failed check means do not publish any of those outputs.
-2. Publish the reviewed contents of **dist only** to gh-pages. Run `pnpm check:live` after deployment. It repeats the local checks and compares ten core files with the public site. It does not test every image, a physical phone, other domains or an already open browser tab.
+2. Run `python tools/cloudflare-package.py` and upload the resulting ZIP to the **little-pilot-spotter** production project in Cloudflare Pages. This is a direct upload. Pushing to main does not deploy it. Update the GitHub fallback separately with **dist only**, including .nojekyll. Run `pnpm check:live` after deployment. It repeats the local checks and compares ten core files with the public site. It does not test every image, a physical phone, other domains or an already open browser tab.
 3. A family pass is a set of preferences loaded by the shared app. A fresh load after caches refresh gets the updated code with the original link. Never change the published origin, path, v1 codes or storage names in place. Keep old pass fixtures and add new formats alongside them.
 4. Separately hosted editions need their own upload from builds/<id>. Never upload builds as a whole or the private maker. A standalone maker is a local export. Review and replace that HTML when its build changes.
 

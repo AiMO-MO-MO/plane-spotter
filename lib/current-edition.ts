@@ -17,20 +17,20 @@ export const preview=page.searchParams.has('preview');
 const overrides=gift?giftState(gift,preview):undefined;
 const edition={...base,...overrides};
 export default edition;
-// The shared demo gets a first flight too. Never create a synthetic gift
-// or another album for a demo visitor. Standalone editions retain their own entry.
+// The demo offers its flight from Home. Only a personalized pass has
+// a welcome state that can open the boarding card automatically.
 export const introduction:Gift|null=gift??(base.id==='plane-spotter'&&!invalidGift?
  {id:base.id,name:'',pilot:'13000',route:5,cards:base.starterCards}:null);
-const seenKey=overrides?.seenKey??base.id+'-welcomed';
+const seenKey=overrides?.seenKey;
 let dismissed=false;
 export function shouldWelcome(){
- if(!introduction||dismissed)return false;
+ if(!seenKey||dismissed)return false;
  try{return preview||localStorage.getItem(seenKey)!=='1';}catch{return true;}
 }
 // Only a deliberate trip Home or reaching the final destination dismisses
 // the card. Back, reload, a slow map and an interrupted takeoff do not.
 export function markWelcomed(){
- if(!introduction)return;
+ if(!seenKey)return;
  dismissed=true;
  if(!preview)try{localStorage.setItem(seenKey,'1');}catch{}
 }

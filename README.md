@@ -14,7 +14,9 @@ Use Safari or Chrome over HTTPS. Allow camera, location and motion access for th
 
 Use the link on your phone or scan the QR code. You’ll see a welcome card before the flight. Tap **Fly!** and the plane follows the route on its own. Slide the controls to steer, or tap **Back on path**. Distant destinations have a **Fly on** button between flights.
 
-Finishing the last flight or choosing **Home** takes you to the four activities on later visits in this browser. Closing during the first flight brings the card back next time. Tap **My first flight** on Home to replay it. Bookmark the complete link so your browser keeps opening this edition. A preview always starts at the card. The generic demo has its own independent introduction with Devil Dog over Lake Georgetown.
+Finishing the last flight or choosing **Home** takes you to the four activities on later visits in this browser. Closing during the first flight brings the card back next time. Tap **My first flight** on Home to replay it. Bookmark the complete link so your browser keeps opening this edition. A personalized preview always starts at the card.
+
+The generic share link opens directly on Home, even on the first visit. Tap **My first flight** to fly Devil Dog over Lake Georgetown.
 
 Anyone with the link can see its nickname, illustrated pilot, scenic destination and starter cards. Gift links are portable settings, with no accounts, private access controls or link revocation. They do not contain saved photos or sightings. Each gift has a separate local album ID, and a fresh browser starts with the starter cards.
 

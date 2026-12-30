@@ -69,8 +69,10 @@ test('first visit, replay, preview and guide navigation keep the intended pilot'
 test('demo, family and preview open independently and Home persists only for its own pass',()=>{
  const store=new Map(),demo=open(giftBase,store);
  assert.equal(demo.introduction.cards[0],'N9643C');
- assert.equal(demo.shouldWelcome(),true);
+ assert.equal(routeNames[demo.introduction.route],'Lake Georgetown');
+ assert.equal(demo.shouldWelcome(),false);
  demo.markWelcomed();
+ assert.equal(store.size,0);
  assert.equal(open(giftBase,store).shouldWelcome(),false);
  const family=open(url,store);
  assert.equal(family.shouldWelcome(),true);
@@ -82,7 +84,16 @@ test('demo, family and preview open independently and Home persists only for its
  const preview=open(giftLink(gift,true),store);
  preview.markWelcomed();
  assert.equal(open(giftLink(gift,true),store).shouldWelcome(),true);
- assert.equal(store.size,2);
+ assert.equal(store.size,1);
+});
+test('the generic link always opens Home without touching welcome storage',()=>{
+ const blocked={get(){throw Error('unavailable')},set(){throw Error('unavailable')}};
+ for(const store of [blocked,new Map([['plane-spotter-welcomed','1']])]){
+  const demo=open(giftBase,store);
+  assert.equal(demo.shouldWelcome(),false);
+  assert.equal(demo.introduction.cards[0],'N9643C');
+  assert.equal(open(giftBase+'?preview',store).shouldWelcome(),false);
+ }
 });
 test('storage blocked still permits Home for this page',()=>{
  const app=open(url,{get(){throw Error('unavailable')},set(){throw Error('unavailable')}});

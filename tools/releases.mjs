@@ -39,7 +39,7 @@ function files(dir,prefix=''){
 }
 export function audit(out,primary,assets='static'){
  const expected=new Set([...files(assets),'app.js','styles.css','index.html','.nojekyll']);
- if(primary)for(const x of ['request/index.html','request/form.js','request/form.css'])expected.add(x);
+ if(primary)for(const x of ['request/index.html','request/form.js','request/form.css','request/tour.css'])expected.add(x);
  for(const name of files(out)){
   if(!expected.delete(name)||/(request-key|badge-private|inbox-private|flight-request-|private-gift-list|pilot-reference|plane-album|workshop|\.env|\.pem$|\.key$|^_worker\.js|^functions\/)/i.test(name))
    throw Error('Unexpected file. Review before publishing '+out+'/'+name);
@@ -64,7 +64,7 @@ export function verifyDetector(out){
 }
 
 // Only fixed public paths are requested. Never look up an individual pass.
-export const core=['index.html','app.js','styles.css','request/index.html','request/form.js','request/form.css','vision-core.mjs','photo-tools.mjs','vision-index.json','manifest.webmanifest'];
+export const core=['index.html','app.js','styles.css','request/index.html','request/form.js','request/form.css','request/tour.css','vision-core.mjs','photo-tools.mjs','vision-index.json','manifest.webmanifest'];
 export function protectedPage(headers,parent){
  const policy=headers.get('permissions-policy')?.split(',').map(rule=>rule.trim())||[];
  const csp=headers.get('content-security-policy')?.split(';').map(rule=>rule.trim())||[];

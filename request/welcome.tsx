@@ -1,4 +1,5 @@
-import {ArrowRight,Camera,ChevronDown,LockKeyhole,PlaneTakeoff,Radar,Layers} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {ArrowRight,Camera,ChevronDown,LockKeyhole,PlaneTakeoff,Radar,Layers,X,ChevronRight} from 'lucide-react';
 
 export function Privacy(){
  return <details className="how"><summary><LockKeyhole/>What stays private?<ChevronDown/></summary>
@@ -10,23 +11,55 @@ export function Privacy(){
   <p><b>Online services.</b> Your inviter may look up stops with a map provider. Maps request the areas you view. Radar and matching can send a rounded search area or aircraft ID to flight services. Online services also see connection details such as your IP address.</p>
  </details>;
 }
+
+const screens=[
+ {id:'snap',label:'Spot a plane',icon:Camera,tip:'Snap a photo or choose one you already have. Plane Spotter looks for a likely match using the picture and nearby flights.'},
+ {id:'radar',label:'What’s flying?',icon:Radar,tip:'Tap a plane on the radar and follow the arrows on your phone to find it in the sky.'},
+ {id:'collect',label:'Collect cards',icon:Layers,tip:'Save a sighting to add a card to your collection. Learn how the plane flies and flip the card to see your photo.'},
+ {id:'fly',label:'Take the controls',icon:PlaneTakeoff,tip:'Steer from the cockpit on a simulated flight. Tap Back on path to rejoin the route.'}
+] as const;
+
+function Screen({id}:{id:string}){
+ const mount=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const el=mount.current,template=document.getElementById('demo-'+id);
+  if(!el||!(template instanceof HTMLTemplateElement))return;
+  const root=el.shadowRoot??el.attachShadow({mode:'open'});
+  root.replaceChildren(template.content.cloneNode(true));
+  const shot=root.querySelector<HTMLElement>('.shot')!;
+  const resize=()=>{shot.style.transform='scale('+el.clientWidth/360+')';};
+  const watch=new ResizeObserver(resize);
+  resize();watch.observe(el);
+  return ()=>watch.disconnect();
+ },[id]);
+ return <div ref={mount} className="screen" aria-hidden="true"/>;
+}
+
 export function Welcome({begin}:{begin:()=>void}){
+ const [active,select]=useState(0);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const current=screens[active];
  return <div className="welcome">
-  <h1>Make them the captain</h1>
-  <p>Turn a photo into a captain illustration and plan a first flight over places your child knows.</p>
-  <figure className="example">
-   <div><img src="../captain-example.webp" width="960" height="480" alt="A smiling girl in a yellow shirt and her matching illustrated captain in a navy flight jacket"/><ArrowRight aria-hidden="true"/></div>
-   <figcaption>Fictional example · Created with AI</figcaption>
-  </figure>
+  <h1>Turn a flyover into an adventure</h1>
+  <p>See a plane, snap a photo and collect its card.</p>
+  <div className="tour-grid">
+   {screens.map(({id,label,icon:Icon},i)=><button className={'demo '+id} key={id} aria-label={'Preview '+label} onClick={()=>{select(i);dialog.current?.showModal();}}>
+    <Screen id={id}/><span><Icon size={18}/>{label}</span>
+   </button>)}
+  </div>
+  <small className="tour-note">Tap a screen to explore the app.</small>
   <button className="go" onClick={begin}>Plan a first flight <ArrowRight/></button>
-  <small className="next">Or use a nickname, a cartoon and a scenic flight.<br/>No photo or address required.</small>
-  <section className="highlights">
-   <div><PlaneTakeoff/><span><b>Take the controls</b>Fly a simulated route over a favorite park or town.</span></div>
-   <div><Radar/><span><b>Look up together</b>Follow radar arrows to find planes in the sky.</span></div>
-   <div><Camera/><span><b>Spot a plane</b>Take a photo and see what it might be.</span></div>
-   <div><Layers/><span><b>Build a personal collection</b>Flip each card for a photo and aircraft facts.</span></div>
-  </section>
-  <p className="local-note">Plane photos and cards stay in this browser. Your inviter receives the setup details you send. Encrypted inbox requests expire after 14 days.</p>
+  <small className="next">Make your child the captain and fly over favorite places. A nickname is enough to start.</small>
+  <p className="local-note">Saved plane photos and cards stay in the browser used to play. Setup requests expire from the inbox after 14 days.</p>
   <Privacy/>
+  <dialog className="demo-dialog" ref={dialog} aria-labelledby="demo-title" onClick={e=>{if(e.target===dialog.current)dialog.current.close();}}>
+   <div>
+    <header><h2 id="demo-title">{current.label}</h2><button aria-label="Close preview" onClick={()=>dialog.current?.close()}><X/></button></header>
+    <Screen id={current.id}/>
+    <p>{current.tip}</p>
+    <div className="tour-end"><small>Example {active+1} of 4</small>
+     <button onClick={()=>{if(active<3)select(active+1);else dialog.current?.close();}}>{active===3?'Done':'Next'}<ChevronRight size={19}/></button></div>
+   </div>
+  </dialog>
  </div>;
 }

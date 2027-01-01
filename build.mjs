@@ -34,9 +34,18 @@ await build({entryPoints:['main.tsx'],outfile:out+'/app.js',alias:{'@edition':fi
  bundle:true,format:'esm',platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
 cpSync('static',out,{recursive:true});
 writeFileSync(out+'/photo-tools.mjs',tools);
+const css=['styles.css','components/boarding.css','components/flight-guide.css','components/learn.css'].map(path=>readFileSync(path,'utf8').replaceAll('\r\n','\n'));
+writeFileSync(out+'/styles.css',css.join('\n'));
 if(!custom){
+ const {tour}=await import('./tools/tour.mjs');
+ const shots=tour();
+ const tourCSS='@import url("../styles.css?v='+tag(css.join('\n'))+'");\n'+shots.css;
  await build({entryPoints:['request/main.tsx'],outfile:out+'/request/form.js',external:['*.woff2'],bundle:true,platform:'browser',target:'es2022',jsx:'automatic',minify:true,legalComments:'eof'});
- const form=readFileSync('request/index.html','utf8').replace(/\.\/(form\.(?:css|js))/g,(url,asset)=>
+ writeFileSync(out+'/request/tour.css',tourCSS);
+ const tourLink='<link rel="stylesheet" href="./tour.css?v='+tag(tourCSS)+'">';
+ const form=readFileSync('request/index.html','utf8')
+  .replace('<!--APP_TOUR-->',()=>shots.html.replaceAll('"><div class="shot ', '">'+tourLink+'<div class="shot '))
+  .replace(/\.\/(form\.(?:css|js))/g,(url,asset)=>
   url+'?v='+createHash('sha256').update(readFileSync(out+'/request/'+asset)).digest('hex').slice(0,12));
  writeFileSync(out+'/request/index.html',form);
 }
@@ -44,8 +53,6 @@ if(custom)for(const asset of ['captain.webp','icon-192.png','icon-512.png']){
  const path=resolve(dirname(file),asset);
  if(existsSync(path))copyFileSync(path,out+'/'+asset);
 }
-const css=['styles.css','components/boarding.css','components/flight-guide.css','components/learn.css'].map(path=>readFileSync(path,'utf8').replaceAll('\r\n','\n'));
-writeFileSync(out+'/styles.css',css.join('\n'));
 const name=[brand,title].filter(Boolean).join(' ');
 const manifest=JSON.parse(readFileSync('static/manifest.webmanifest','utf8'));
 writeFileSync(out+'/manifest.webmanifest',JSON.stringify({...manifest,name,short_name:shortName},null,2)+'\n');

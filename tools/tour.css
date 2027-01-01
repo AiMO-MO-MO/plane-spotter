@@ -1,0 +1,24 @@
+:host{display:block;width:100%;font:500 17px Fredoka,system-ui;color:#193952;--captain-ink:#233f60;--captain-gold:#f2c34f;--captain-paper:#fff9e8}
+.shot{position:relative;width:360px;transform-origin:0 0;pointer-events:none;overflow:hidden;line-height:1.25;text-align:left}
+.shot *{animation:none!important;transition:none!important}
+.shot .app,.shot .kid-spotter,.shot .kid-capture,.shot .card-stage{margin:0;padding:0;width:100%;min-height:0}
+.shot .app .kid-capture{position:relative;height:360px;background:#a4bdd6;border:0;border-radius:0}
+.shot .sample-plane{display:block;width:82%;height:248px;object-fit:cover;margin:9px auto 0;mask-image:linear-gradient(transparent,#000 12%,#000 85%,transparent),linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);mask-composite:intersect}
+.shot .spot-ring{top:39%;width:118px}
+.shot .tower-dial{width:90%}
+.shot .tower{border-radius:0;border:0;box-shadow:none}
+.shot .tower-glass{height:360px;padding:20px 0 10px}
+.shot .tower-rings i{transform:rotate(58deg)}
+.shot .sky-card{margin:0;width:100%;border-radius:12px}
+.shot .sky-card-inner{padding:10px}
+.shot .sky-card-title{margin-bottom:5px}
+.shot .sky-card-title h1{font-size:24px}
+.shot .card-picture{height:160px;aspect-ratio:auto}
+.shot .sky-card .card-power-stats{margin:6px 0 0;gap:5px}
+.shot .power-stat{min-height:0;height:43px;padding:2px 8px}
+.shot .power-stat small{font-size:10px}
+.shot .power-stat strong{font-size:19px}
+.shot .flight-window{height:231px;min-height:0;border-radius:0;margin-bottom:4px}
+.shot .flight-adventure .flight-controls{height:120px;grid-template-columns:1fr 102px;grid-template-rows:1fr;padding:7px;gap:8px}
+.shot .flight-controls .flight-pad{height:102px}
+.shot .flight-adventure{display:block;height:auto;min-height:0;padding:0}

@@ -2,7 +2,7 @@ import {Welcome,Privacy} from './welcome';
 import {sendPacket} from './delivery';
 import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Camera,Check,ChevronDown,Download,LockKeyhole,MapPin,Plane,Plus,ArrowUp,Share,X,Palette,ArrowRight,Paperclip,RotateCcw} from 'lucide-react';
+import {Camera,Check,FileUp,Mail,ChevronDown,Download,LockKeyhole,MapPin,Plane,Plus,ArrowUp,Share,X,Palette,ArrowRight,Paperclip,RotateCcw} from 'lucide-react';
 import {freshId,routeNames,validName,colors,skin,hair,styles} from '../lib/gifts';
 import {newRouteKey,rememberRouteKey} from '../lib/pass-route';
 import {labels} from '../lib/family-trip';
@@ -74,8 +74,17 @@ export async function makePortrait(file:File){
   return clean;
  }finally{URL.revokeObjectURL(src);}
 }
+export function readStops(text:string):Place[]{
+ const lines=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ if(!lines.length||lines.length>4||lines.some(line=>line.length>180||/[\x00-\x1f\ufffd]/.test(line)))throw Error();
+ return lines.map(address=>({label:'Favorite place',address}));
+}
+const steps=['Name','Portrait','Flight','Delivery'];
 function Form(){
- const [intro,showIntro]=useState(true),[reply,setReply]=useState('');
+ const [step,setStep]=useState(0),[reply,setReply]=useState('');
+ const [importError,failImport]=useState('');
+ const stopFile=useRef<HTMLInputElement>(null);
+ const heading=useRef<HTMLHeadingElement>(null);
  const [direct,online]=useState(false),[receipt,confirmReceipt]=useState('');
  const sending=useRef(false);
  useEffect(()=>{
@@ -156,16 +165,25 @@ function Form(){
   tell('Attach the saved .txt file in your conversation. Saving alone does not send it.');
  }
 
- function jump(first:boolean){showIntro(first);window.scrollTo(0,0);}
+ function jump(next:number){
+  if(busy)return;
+  consent(false);warn('');setStep(next);
+  window.scrollTo(0,0);
+  requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
+ }
+ const canAdvance=step===1?validName(name.trim()):step===2?validPhotoChoice(photo,choice):!issue&&!importError;
+ const pilotName=validName(name.trim())?'Captain '+name.trim():'Your captain';
+ const stageTitle=['','Who’s flying?',pilotName+'’s portrait','Plan the first flight','Where should we send it?'][step];
+ const advance=['','Choose a portrait','Plan the flight','Review details'][step];
  const another=<button className="edit" onClick={()=>window.location.reload()}>Start a new request</button>;
  const keyHint=(receipt?sentStops:actual.length)>0&&<p>{cached?'Open your pass in this browser to unlock the flight. Keep this browser’s data until then.':'Ask for the separate flight key when your pass arrives.'}</p>;
  return <main><header><Plane aria-hidden="true"/>Plane Spotter <span>For parents</span></header>
-  {intro?<Welcome begin={()=>jump(false)}/>:receipt?<section className="complete">
+  {step===0?<Welcome begin={()=>jump(1)}/>:receipt?<section className="complete">
    <Ticket pilot={pilot} name={name.trim()} caption="Request received" aircraft={plane[1]} trip={sentStops?sentStops+(sentStops===1?' stop':' stops'):trip}/>
    <h1>Request received!</h1>
-   <p>The person who invited you will review the flight and make a boarding pass.</p>
+   <p>Your request reached the person who invited you. They’ll review it and make the boarding pass.</p>
    <p className="receipt">Your reference <b>{receipt}</b></p>
-   {sentReply?<p>Look for your boarding pass at the parent email you provided after review.</p>:<>
+   {sentReply?<p>After approval, they’ll email your boarding pass to the address you provided.</p>:<>
     <p>Text this reference to the person who invited you so they know where to send your pass.</p>
     <button className="go" onClick={async()=>{try{await navigator.clipboard.writeText('My Plane Spotter request is '+receipt+'. Please send my pass here.');tell('Copied. Paste it in your private chat.');}catch{tell('Use the reference shown above.');}}}>Copy message</button>
     {notice&&<p role="status">{notice}</p>}
@@ -185,17 +203,24 @@ function Form(){
    <button className={canShare?'save':'go'} disabled={sharing} onClick={download}><Download/>Save file</button>
    <p role="status">{notice||(canShare?'Choose Messages or Mail, then select the recipient and send.':'Save the file, then attach it in Messages or email.')}</p>
    {keyHint}
-   <button className="edit" disabled={sharing} onClick={()=>{ready(null);warn('');consent(false);window.scrollTo(0,0);}}><RotateCcw size={18}/>Edit answers</button>{another}
+   <button className="edit" disabled={sharing} onClick={()=>{ready(null);jump(4);}}><RotateCcw size={18}/>Edit answers</button>{another}
   </section>:<>
-  <div className="intro"><button className="back" disabled={busy} onClick={()=>jump(true)}>← About the app</button><h1>Plan a first flight</h1></div>
+  <div className="intro">
+   <button className="back" disabled={busy} onClick={()=>jump(step-1)}>← {step===1?'About the app':'Back'}</button>
+   <ol className="progress" aria-label="First flight setup">{steps.map((label,i)=><li key={label} aria-current={step===i+1?'step':undefined} className={step>i?'reached':''}>{label}</li>)}</ol>
+   <h1 tabIndex={-1} ref={heading}>{stageTitle}</h1>
+  </div>
   <fieldset className="fields" disabled={busy} onChange={()=>consent(false)}>
-   <section>
-   <Ticket pilot={pilot} name={validName(name.trim())?name.trim():''} caption="First flight" aircraft={plane[1]} trip={trip}/>
-   <label>Nickname<input autoComplete="off" value={name} onChange={e=>setName(e.target.value)} maxLength={16} placeholder="Sunny" aria-describedby="name-tip"/></label>
-   <small id="name-tip">{name&&!validName(name.trim())?'Use letters, spaces, apostrophes or hyphens.':'Use a nickname only. Photo, stops and email are optional.'}</small>
-  </section>
-  <section className="personal">
-   <h2>Their captain</h2>
+   {step===1&&<section className="name-step">
+   <Ticket pilot={pilot} name={validName(name.trim())?name.trim():''} caption="Boarding pass" aircraft="First flight" trip="Plane Spotter"/>
+   <label>Pilot nickname<input enterKeyHint="next" onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&canAdvance){e.preventDefault();jump(2);}}} autoComplete="off" value={name} onChange={e=>setName(e.target.value)} maxLength={16} placeholder="Sunny" aria-describedby="name-tip"/></label>
+   <small id="name-tip">{name&&!validName(name.trim())?'Use letters, spaces, apostrophes or hyphens.':'This goes on their pass and in the app. Skip full names.'}</small>
+  </section>}
+  {step===2&&<section className="personal portrait-step">
+    {!photo&&<figure className="example">
+     <div><img src="../captain-example.webp" width="960" height="480" alt="An example portrait and her matching captain illustration"/><ArrowRight aria-hidden="true"/></div>
+     <figcaption>Fictional example · Created with AI</figcaption>
+    </figure>}
     <input hidden ref={image} type="file" accept="image/*" aria-label="Pilot photo" onChange={async e=>{
      const f=e.target.files?.[0];e.target.value='';if(!f)return;
      work(true);resetPhoto();
@@ -245,19 +270,36 @@ function Form(){
     <button className="wide done" onClick={()=>{if(editor.current){editor.current.open=false;editor.current.querySelector('summary')?.focus();}}}><Check/>Done</button>
     </div>
    </details>}
-    {ai&&<small>The illustration is made after review. The cartoon on the ticket is a preview.</small>}
-  </section>
-  <section className="personal">
-   <h2>Their first flight</h2>
+    {ai&&<small>Your inviter will review the photo before making the illustration.</small>}
+  </section>}
+  {step===3&&<>
+   <p className="explain">The first time {pilotName} opens the pass, they’ll see their own flight card. They can tap Fly! to take the controls. After that, the app opens on Home, where they can fly again.</p>
+   <section className="personal route-step">
+    <h2>Where should they fly?</h2>
+    <p>Pick up to four places they’ll recognize, in flight order. A park or town works well.</p>
     {places.map(({address,label},i)=><div className="place" key={i}>
      <div><b>{i+1}</b><select aria-label={'Stop '+(i+1)+' name'} value={label} onChange={e=>change(i,{label:e.target.value})}>{labels.filter(l=>l!=='Airport'||i===0).map(l=><option key={l}>{l}</option>)}</select><button aria-label={'Remove stop '+(i+1)} onClick={()=>{consent(false);setPlaces(places.filter((_,j)=>j!==i));}}><X/></button></div>
      {i>0&&places[i-1].label!=='Airport'&&<button className="move-up" aria-label={'Move stop '+(i+1)+' earlier'} onClick={()=>{consent(false);setPlaces(earlier(places,i));}}><ArrowUp size={16}/>Move earlier</button>}
      <input autoComplete="off" aria-label={'Stop '+(i+1)+' address'} placeholder="Place or address, city, state" spellCheck={false} maxLength={180} value={address} onChange={e=>change(i,{address:e.target.value})}/>
     </div>)}
     {places.length<4&&<button className="feature stop" onClick={()=>{
-      consent(false);setPlaces([...places,{label:'Favorite place',address:''}]);
+      consent(false);failImport('');setPlaces([...places,{label:'Favorite place',address:''}]);
     }}><MapPin/><span>{places.length?'Add another stop':'Add a favorite stop'}<small>{places.length?'Up to four stops, in order':'A park, a town or Grandma’s house'}</small></span><Plus/></button>}
-    {places.length>0?<small>Only enter places you’re comfortable sharing. Your inviter may look them up on a map. Distant stops can become separate flights.</small>:<small>Skip this to fly over {routeNames[route]}. No location access needed.</small>}
+    {places.length===0&&<>
+     <input hidden ref={stopFile} aria-label="Stops text file" type="file" accept=".txt,text/plain" onChange={async e=>{
+      const f=e.target.files?.[0];e.target.value='';if(!f)return;
+      work(true);consent(false);failImport('');
+      try{
+       if(f.size>8192||!f.name.toLowerCase().endsWith('.txt'))throw Error();
+       setPlaces(readStops(await f.text()));
+      }catch{failImport('Choose a .txt file with one to four places, one per line.');}
+      finally{work(false);}
+     }}/>
+     <button className="import" onClick={()=>stopFile.current?.click()}><FileUp size={17}/>Import stops from a text file</button>
+     <small className="file-hint">One place per line in a .txt file</small>
+     {importError&&<div role="alert">{importError}<button onClick={()=>failImport('')}>Skip import</button></div>}
+    </>}
+    {places.length>0?<small>Only enter places you’re comfortable sharing. Your inviter may look them up on a map. Distant stops can become separate flights.</small>:<small>No stops? They’ll fly over {routeNames[route]}. You can change the scenic flight below.</small>}
     {actual.length>0&&<small>Flight order · {actual.map(p=>p.label).join(' → ')}</small>}
    <details>
     <summary><Plane/><div>Plane &amp; scenic flight<small>{plane[1]} · {actual.length?'Custom route':routeNames[route]}</small></div><ChevronDown/></summary>
@@ -266,15 +308,29 @@ function Form(){
     <small>We’ll use this flight if you skip stops or a stop can’t be located.</small>
    </details>
   </section>
+  {issue&&<p role="alert">{issue}</p>}
+  </>}
+  {step===4&&<section className="delivery-step">
+   <Ticket pilot={pilot} name={name.trim()} caption="First flight" aircraft={plane[1]} trip={trip}/>
+   <div className="review-lines"><div><b>Portrait</b> {pilotLabel}</div>
+   {actual.length>0&&<ol>{actual.map((p,i)=><li key={i}>{p.address}</li>)}</ol>}
+   <small>{ai?'The cartoon above will be replaced by the approved drawing.':''}</small>
+   </div>
+   <p><Mail size={20}/> Your inviter will review your request, then send you a boarding pass you can open on your phone.</p>
   <label>Parent email <span className="optional">(optional)</span><input autoComplete="off" type="email" inputMode="email" autoCapitalize="none" value={reply} maxLength={160} onChange={e=>setReply(e.target.value)} placeholder="Where to send the boarding pass"/></label>
   <small>{!emailOK?'Check the email address or leave it blank.':direct?'Leave blank to text your reference to the person who invited you instead.':'You’ll send a file in your private chat.'}</small>
+  </section>}
   </fieldset>
-  {issue&&<p role="alert">{issue}</p>}
+  {step!==4?<>
+   <button className="go" disabled={busy||!canAdvance} onClick={()=>jump(step+1)}>{advance}<ArrowRight/></button>
+   <small className="next">{step===1?'Photo, stops and email are optional.':step===2?photo&&!choice?'Choose how to use this photo or remove it.':!photo?'Continue with the cartoon to skip the photo.':null:'Review the details before anything is sent.'}</small>
+  </>:<>
   <div className="privacy"><LockKeyhole size={18}/><span>Your inviter receives the nickname and flight choices{reply.trim()?', your email':''}{ai?', the photo for AI illustration':print?', the photo for the printed pass':''}{actual.length?' and your stops':''}. {!ai&&!print&&'No photo is sent. '}{!actual.length&&'No stops are sent. '}{direct?'The encrypted request expires from the inbox after 14 days.':'Send the encrypted file only to your inviter.'} Anyone with the pass can see the nickname and artwork.</span></div>
   <label className="consent"><input type="checkbox" disabled={busy} checked={agree} onChange={e=>consent(e.target.checked)}/>I’m a parent or guardian and agree to share these details with the maker for this gift.</label>
   {error&&<p role="alert">{error}</p>}
   <button disabled={!valid} className="go" onClick={prepare}>{busy?'Please wait…':direct?'Send request':'Prepare request file'}<ArrowRight/></button>
   <small className="next">{!validName(name.trim())?'Enter a nickname above to start.':photo&&!choice?'Choose how to use the photo or remove it.':!agree?'Check the parent box to continue.':direct?'Your inviter will review it before sending a pass.':'Next, choose how to send the file.'}</small>
+  </>}
   <Privacy/>
  </>}
  </main>;

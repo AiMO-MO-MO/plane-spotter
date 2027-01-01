@@ -9,7 +9,11 @@ const result=buildSync({entryPoints:['request/main.tsx'],outdir:'memory',bundle:
 const js=result.outputFiles.find(f=>f.path.endsWith('.js')).text;
 const m={exports:{}};
 new Function('module','require',js)(m,createRequire(import.meta.url));
-const {prepareAnswers,supportsFileShare,validPhotoChoice}=m.exports;
+const {prepareAnswers,supportsFileShare,validPhotoChoice,readStops}=m.exports;
+test('route import reads only one to four short plain-text places in order',()=>{
+ assert.deepEqual(readStops(' Austin, TX \r\n\r\n Golden Gate Bridge '),['Austin, TX','Golden Gate Bridge'].map(address=>({address,label:'Favorite place'})));
+ for(const input of ['  ','a\nb\nc\nd\ne','a'.repeat(181),'\u0000hello','\ufffd'])assert.throws(()=>readStops(input));
+});
 test('selecting a picture requires a deliberate use choice before sending',()=>{
  assert.equal(validPhotoChoice('',null),true);
  assert.equal(validPhotoChoice('selected',null),false);

@@ -90,3 +90,19 @@ test('a custom captain and favorite stop include only the selected portrait and 
  assert.equal(data.pilotAI,true);
  assert(!('reply' in data));
 });
+
+test('a new stop must be finished or removed before review',()=>{
+ const {routeIssue}=m.exports;
+ const place={label:'Park',address:'City park'};
+ assert.equal(routeIssue([]),'');
+ assert.equal(routeIssue([place]),'');
+ assert.match(routeIssue([place,{label:'Home',address:'   '}]),/stop 2/);
+ assert.match(routeIssue([place,place]),/same address/);
+});
+test('delivery guidance reflects email, a text reference or private transfer',()=>{
+ const {deliveryNote}=m.exports;
+ assert.match(deliveryNote(true,' test@example.com '),/email you.*after I review/);
+ assert.match(deliveryNote(true,'  '),/reference to text/);
+ assert.match(deliveryNote(false,'test@example.com'),/file.*privately/);
+ assert.match(deliveryNote(false,''),/file.*privately/);
+});

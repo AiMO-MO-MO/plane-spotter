@@ -110,7 +110,7 @@ details p{margin-top:16px}
 .welcome{text-align:center}
 .welcome h1{font-size:clamp(30px,8.1vw,41px);margin:14px 0 6px}
 .welcome>p{max-width:41ch;margin:0 auto 16px;color:#385876}
-.welcome .local-note{font-size:14px;margin:18px auto 4px}
+
 .how{margin-top:12px;border-top:1px solid #b5d6ee;text-align:left}
 .how p{font-size:15px;margin:10px 0}
 .back{background:none;border:0;color:#155697;min-height:32px;padding:0}
@@ -166,6 +166,15 @@ details p{margin-top:16px}
 .demo-dialog h2{margin:0}
 .demo-dialog .screen{border-radius:14px;max-width:55svh;margin:auto}
 .demo-dialog p{margin:14px 0;text-align:left}
+.demo-dialog header small{margin:0 0 3px;color:#47627b;font:600 13px system-ui}
+.demo-dialog .prev{background:#e6f3ff;min-width:0;color:#185180}
+.demo-dialog .tour-end{gap:7px}
+.demo-dialog .tour-end button{font-size:16px;gap:4px}
+.invitation{max-width:448px;margin:auto}
+.invitation h2{justify-content:center;font-size:clamp(21px,5vw,26px);margin:14px auto 4px}
+.invitation p{font-size:15px;line-height:1.35;color:#36546f;text-wrap:balance;margin:0 auto 12px}
+.invitation .go+p{margin:16px auto 0}
+
 .tour-end button{background:#165896;color:white;border:0;min-width:106px}
 .progress{margin:10px 0 20px;list-style:none;padding:0;display:flex;gap:5px}
 .progress li{flex:1;text-align:center;border-top:5px solid #b5cee2;padding-top:5px;color:#42607e;font:500 16px Fredoka}
@@ -175,8 +184,55 @@ details p{margin-top:16px}
 .intro h1:focus{outline:none}
 .example figcaption{text-align:center}
 .import{width:100%;background:none;border:none;color:#155697;min-height:42px;font-size:16px}
-.file-hint{text-align:center;margin:-6px 0 14px;font-size:13px}
+
 .review-lines ol{margin:5px 0;padding-left:22px}
-.delivery-step p svg{vertical-align:middle;color:#155697}
+.review-lines{margin-bottom:14px;border-bottom:2px dashed #bfd7ed;padding-bottom:7px}
+.review-lines>div{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:43px;font-size:15px}
+.review-lines>div+div{border-top:1px solid #dfecf6}
+.review-lines button{color:#115493;background:#e8f4ff;border:0;padding:6px 11px;min-height:38px;font-size:16px}
+.review-lines b{margin-right:5px}
+.delivery-step .ticket{margin-bottom:4px}
+.fields .ticket .pending{width:62px;flex:none;height:62px;padding:13px;border-radius:50%;background:#fff7d8;color:#a15e03}
+.portrait-step summary .pilot-badge:first-child{height:auto;width:72px;padding:0;background:none}
+.portrait-step details[open] summary .pilot-badge{display:none}
+.portrait-step details[open] summary small{display:none}
+.first-steps{margin:14px auto 16px}
+.first-steps>div{max-width:390px;display:flex;align-items:center;justify-content:space-evenly;margin:auto;gap:4px;color:#1a5181}
+.first-steps span{display:grid;justify-items:center;font:550 16px Fredoka;gap:4px}
+.first-steps span svg{height:36px;width:36px;padding:6px;background:#fff;border-radius:12px;box-shadow:0 2px #b8d5ea}
+.first-steps>div>svg{width:18px;color:#587fa0}
+.first-steps small{text-align:center;text-wrap:balance;max-width:440px;margin:9px auto}
+.route-preview{display:flex;align-items:center;gap:10px;padding-bottom:13px;margin-bottom:14px;border-bottom:2px dashed #d7b361}
+.route-preview>svg,.route-preview>img{width:23%;aspect-ratio:1.35;border-radius:12px;flex-shrink:0;object-fit:cover}
+.route-preview div{flex:1}
+.route-preview small{margin:0;color:#975b0a;font-weight:600}
+.route-preview h2{margin:1px 0 0;font-size:clamp(19px,5vw,25px)}
+.key-help{border-left:4px solid #2f76bb;background:#edf6ff;padding:10px 12px;margin-bottom:14px;border-radius:10px}
+.key-help p{margin:4px 0 0}
+@media(max-width:365px){.route-preview>svg{display:none}.first-steps span{font-size:14px}.route-preview>img{width:30%}.ticket .trail{display:none}}
+
 @media(max-width:365px){.feature{padding:10px;gap:6px}.demo span svg{display:none}.tour-grid{gap:11px 8px}}
 @media(min-width:550px){.welcome .go{max-width:448px;margin:auto}}
+
+.print-preview{width:74px;height:74px;object-fit:contain;border-radius:12px;background:#fff}
+.complete h1 svg{width:30px;height:30px;vertical-align:middle;border-radius:50%;background:#dbf7e7;color:#146c4a;padding:4px}
+.complete .request-name{font:550 19px Fredoka;overflow-wrap:anywhere;color:#135a93}
+
+@media(max-height:820px) and (max-width:520px){
+ main:has(.welcome){padding-top:12px}
+ .welcome h1{margin-top:10px;font-size:clamp(26px,7.5vw,32px)}
+ .welcome>p{margin-bottom:10px;font-size:15px}
+ .tour-grid{max-width:clamp(265px,40svh,355px);gap:11px 10px}
+ .demo span{min-height:32px;font-size:14px;gap:3px}
+ .demo span svg{width:15px}
+ .tour-note{margin:10px auto 6px}
+ .invitation h2{margin-top:7px}
+ .invitation p{font-size:14px;margin-bottom:9px}
+ .invitation .go{min-height:52px}
+}
+@media(max-height:720px) and (max-width:520px){.demo span svg{display:none}}
+@media(min-width:521px) and (max-height:930px){
+ .tour-grid{max-width:clamp(320px,42svh,395px)}
+ .demo span{font-size:16px}
+ .welcome h1{font-size:35px}
+}

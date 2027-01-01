@@ -3,7 +3,7 @@
 [hidden]{display:none!important}
 body{margin:0;color:#163654;background:linear-gradient(#d9f0ff,#f5fbff 75%);min-height:100svh;font:16px/1.45 system-ui,sans-serif}
 main{max-width:615px;margin:auto;padding:22px 16px max(36px,env(safe-area-inset-bottom))}
-header,h2,button,.palette,.photo,.place>div,.privacy,.consent{display:flex;align-items:center;gap:10px}
+header,h2,button,.palette,.place>div,.privacy,.consent{display:flex;align-items:center;gap:10px}
 header{font:600 22px Fredoka;color:#145593}
 header span{font:650 13px system-ui;margin-left:auto;background:#fff9;border:1px solid #b2daef;border-radius:50px;padding:5px 11px}
 header svg{color:#184876;fill:#ffcd4f;width:27px;height:27px}
@@ -27,7 +27,7 @@ small,.privacy{display:block;font-size:14px;margin:7px 0;color:#405d76}
 .palette b{margin-right:auto}
 .color{border-radius:50%;width:40px;min-height:40px;border:0;color:white;padding:0}
 .color[aria-pressed=true]{box-shadow:0 0 0 2px white,0 0 0 4px #183e60}
-.photo,.wide,.save,.go{width:100%;background:#f2f9ff}
+.wide,.save,.go{width:100%;background:#f2f9ff}
 .planes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}
 .planes button{display:block;font-size:clamp(14px,3.9vw,18px);padding:4px 4px 7px}
 .planes button[aria-pressed=true]{background:#fff3b7;box-shadow:0 0 0 2px #cd8a16;border-color:#ffcc52}
@@ -35,7 +35,6 @@ small,.privacy{display:block;font-size:14px;margin:7px 0;color:#405d76}
 .place{background:#edf6ff;padding:12px;margin:12px 0;border-radius:14px}
 .place select{margin:0;flex:1;min-width:0}
 .place .move-up{margin:6px 0 0 auto;padding:6px 12px;font-size:15px;background:transparent;border:none;color:#18567d;min-height:42px}
-.choices .optional-title{display:block;font-weight:800;color:#28516c;margin:0 0 8px}
 .privacy{display:flex;align-items:flex-start;padding:0 2px}
 .next{text-align:center;margin-top:14px}
 .privacy svg,.consent input{flex-shrink:0}
@@ -67,7 +66,6 @@ details:nth-of-type(3) summary svg:first-child{background:#fff4cb;color:#9d5400}
 summary svg:last-child{margin-left:auto;flex-shrink:0;width:20px}
 details[open] summary svg:last-child{transform:rotate(180deg)}
 summary div{min-width:0;overflow-wrap:anywhere}
-.choices{padding-block:0}
 details{padding:14px 0}
 details+details{border-top:1px solid #c8dded}
 summary::-webkit-details-marker{display:none}
@@ -112,11 +110,6 @@ details p{margin-top:16px}
 .welcome{text-align:center}
 .welcome h1{font-size:clamp(30px,8.1vw,41px);margin:14px 0 6px}
 .welcome>p{max-width:41ch;margin:0 auto 16px;color:#385876}
-.fan{display:flex;align-items:center;justify-content:center;margin:24px auto 18px;max-width:435px;padding:2px 0 7px}
-.fan div{width:34%;flex:none;padding:4px 4px 6px;background:#fffbeb;border:3px solid #51a77e;border-radius:15px;box-shadow:0 4px #338260,0 10px 16px #123d6226;transform:translate(9%,6%) rotate(-9deg);font:600 16px Fredoka}
-.fan div:nth-child(2){transform:scale(1.12);z-index:1;border-color:#ffbe33;background:#fff4cb;box-shadow:0 4px #cb8911,0 8px 16px #123d6226}
-.fan div:last-child{transform:translate(-9%,6%) rotate(9deg);border-color:#f38958;box-shadow:0 4px #c85d30,0 8px 16px #123d6226}
-.fan img{display:block;width:100%;aspect-ratio:1.52;object-fit:cover;border-radius:9px;margin-bottom:4px}
 .highlights{display:grid;gap:12px;text-align:left;margin-bottom:20px}
 .highlights div{display:flex;align-items:center;gap:13px;font-size:14px;color:#385876;line-height:1.3}
 .highlights b{display:block;color:#173958;font:600 18px Fredoka;margin-bottom:2px}
@@ -132,13 +125,34 @@ details p{margin-top:16px}
 .fields .ticket{min-height:90px;padding-block:8px}
 .fields .ticket .pilot-badge{width:76px}
 .fields section{margin-bottom:14px}
-.customize[open]>summary~details:not([open]) summary svg:last-child{transform:none}
-.customize:not([open]){padding-block:10px}
 .optional{font-weight:400;color:#405d76}
 .receipt,.complete p{overflow-wrap:anywhere}
 .receipt{padding:14px;text-align:center;border-radius:14px;background:#e5f3fd}
 .receipt b{display:block;letter-spacing:2px;font:600 24px Fredoka}
 .privacy{font-size:13px;line-height:1.35;margin-top:12px}
 .consent{line-height:1.35;margin:12px 0}
-@media(min-width:550px){.highlights{grid-template-columns:1fr 1fr;gap:20px}.fan{max-width:400px}}
-@media(max-width:365px){.fan div{font-size:14px}.highlights div{font-size:13px}.highlights b{font-size:17px}}
+
+.example{margin:8px auto 16px;width:min(100%,324px)}
+.example>div{position:relative;border:4px solid #fff;border-radius:22px;box-shadow:0 4px #b3d3e9,0 9px 20px #06335714}
+.example img{display:block;width:100%;height:auto;border-radius:18px}
+.example svg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:37px;height:37px;padding:6px;border-radius:50%;border:3px solid white;background:#ffcf51;color:#13385a;stroke-width:3;box-shadow:0 2px 6px #11243648}
+.example figcaption{font-size:12px;margin-top:9px;color:#46627c}
+.welcome h1{margin-top:20px}
+.welcome>p{margin-bottom:12px}
+.welcome .next{margin-bottom:16px}
+.personal{padding-bottom:6px}
+.personal h2{font-size:21px;margin-bottom:10px}
+.personal>details{border-top:1px solid #d2e4f1;padding:10px 0;margin-top:10px}
+.personal>details summary{font-size:17px;min-height:38px}
+.personal>details summary svg:first-child{width:28px;height:28px;background:transparent;padding:3px}
+.feature{display:flex;justify-content:flex-start;text-align:left;width:100%;gap:10px;font:600 19px Fredoka;padding:12px;border-radius:16px;background:#e3f1ff;color:#124985;border-color:#8cbee8;box-shadow:0 3px #8cbee8;margin-bottom:13px}
+.feature>svg{flex:none}
+.feature>svg:last-child{margin-left:auto;width:20px}
+.feature small{margin:3px 0 0;font:400 14px/1.3 system-ui;color:inherit}
+.feature.stop{background:#e3f8ed;border-color:#8ed0ae;color:#135c42;box-shadow:0 3px #8ed0ae}
+.selected-photo{display:flex;align-items:center;gap:14px}
+.selected-photo img{width:85px;height:88px;object-fit:contain;background:#e8f4fe;border-radius:14px}
+.selected-photo button{margin-top:5px;font-size:16px}
+.place{margin:12px 0}
+@media(min-width:550px){.highlights{grid-template-columns:1fr 1fr;gap:20px}}
+@media(max-width:365px){.highlights div{font-size:13px}.highlights b{font-size:17px}.feature{padding:10px;gap:6px}}

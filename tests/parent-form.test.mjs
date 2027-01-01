@@ -9,7 +9,12 @@ const result=buildSync({entryPoints:['request/main.tsx'],outdir:'memory',bundle:
 const js=result.outputFiles.find(f=>f.path.endsWith('.js')).text;
 const m={exports:{}};
 new Function('module','require',js)(m,createRequire(import.meta.url));
-const {prepareAnswers,supportsFileShare}=m.exports;
+const {prepareAnswers,supportsFileShare,validPhotoChoice}=m.exports;
+test('selecting a picture requires a deliberate use choice before sending',()=>{
+ assert.equal(validPhotoChoice('',null),true);
+ assert.equal(validPhotoChoice('selected',null),false);
+ for(const choice of ['local','print','ai'])assert.equal(validPhotoChoice('selected',choice),true);
+});
 const photo='data:image/jpeg;base64,ZmFrZQ==';
 const base={name:' Sunny ',pilot:'13000',plane:'C172',route:2,places:[],photo:'',choice:'local'};
 
@@ -62,4 +67,22 @@ test('an unsupported share sheet still offers a local download',()=>{
  const html=readFileSync('request/index.html','utf8');
  assert.match(html,/connect-src 'self'/);
  assert.match(html,/form-action 'none'/);
+});
+
+test('a cartoon with a local color reference and a blank stop shares neither photo nor address',()=>{
+ const data=prepareAnswers({...base,photo,choice:'local',places:[{label:'Favorite place',address:'  '}],reply:'   '});
+ assert.deepEqual(data.places,[]);
+ assert(!('reply' in data));
+ assert.equal(data.photo,'');
+ assert(!('pilotPhoto' in data));
+ assert(!('pilotAI' in data));
+});
+test('a custom captain and favorite stop include only the selected portrait and entered place',()=>{
+ const place={label:'Favorite place',address:'City park, Austin, TX'};
+ const data=prepareAnswers({...base,photo,choice:'ai',places:[place,{label:'Park',address:''}]});
+ assert.deepEqual(data.places,[place]);
+ assert.equal(data.pilotPhoto,photo);
+ assert.equal(data.photo,'');
+ assert.equal(data.pilotAI,true);
+ assert(!('reply' in data));
 });

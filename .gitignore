@@ -6,6 +6,7 @@ builds/
 workshop/
 **/request-key.json
 **/badge-private.json
+**/inbox-private.json
 /Captain Workshop.cmd
 Flight-request-*.txt
 Private-gift-list*.txt

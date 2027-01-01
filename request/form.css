@@ -109,3 +109,36 @@ details p{margin-top:16px}
  .palette b{grid-column:1/-1}
  .planes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.welcome{text-align:center}
+.welcome h1{font-size:clamp(30px,8.1vw,41px);margin:14px 0 6px}
+.welcome>p{max-width:41ch;margin:0 auto 16px;color:#385876}
+.fan{display:flex;align-items:center;justify-content:center;margin:24px auto 18px;max-width:435px;padding:2px 0 7px}
+.fan div{width:34%;flex:none;padding:4px 4px 6px;background:#fffbeb;border:3px solid #51a77e;border-radius:15px;box-shadow:0 4px #338260,0 10px 16px #123d6226;transform:translate(9%,6%) rotate(-9deg);font:600 16px Fredoka}
+.fan div:nth-child(2){transform:scale(1.12);z-index:1;border-color:#ffbe33;background:#fff4cb;box-shadow:0 4px #cb8911,0 8px 16px #123d6226}
+.fan div:last-child{transform:translate(-9%,6%) rotate(9deg);border-color:#f38958;box-shadow:0 4px #c85d30,0 8px 16px #123d6226}
+.fan img{display:block;width:100%;aspect-ratio:1.52;object-fit:cover;border-radius:9px;margin-bottom:4px}
+.highlights{display:grid;gap:12px;text-align:left;margin-bottom:20px}
+.highlights div{display:flex;align-items:center;gap:13px;font-size:14px;color:#385876;line-height:1.3}
+.highlights b{display:block;color:#173958;font:600 18px Fredoka;margin-bottom:2px}
+.highlights svg{flex:none;width:44px;height:44px;padding:9px;background:#dceefe;color:#195a97;border-radius:15px}
+.highlights div:nth-child(2) svg{background:#ffedb7;color:#905400}
+.highlights div:nth-child(3) svg{background:#d6f3e7;color:#176544}
+.highlights div:last-child svg{background:#eae3ff;color:#6141a0}
+.welcome .local-note{font-size:14px;margin:18px auto 4px}
+.how{margin-top:12px;border-top:1px solid #b5d6ee;text-align:left}
+.how p{font-size:15px;margin:10px 0}
+.back{background:none;border:0;color:#155697;min-height:32px;padding:0}
+.intro{padding:8px 0}
+.fields .ticket{min-height:90px;padding-block:8px}
+.fields .ticket .pilot-badge{width:76px}
+.fields section{margin-bottom:14px}
+.customize[open]>summary~details:not([open]) summary svg:last-child{transform:none}
+.customize:not([open]){padding-block:10px}
+.optional{font-weight:400;color:#405d76}
+.receipt,.complete p{overflow-wrap:anywhere}
+.receipt{padding:14px;text-align:center;border-radius:14px;background:#e5f3fd}
+.receipt b{display:block;letter-spacing:2px;font:600 24px Fredoka}
+.privacy{font-size:13px;line-height:1.35;margin-top:12px}
+.consent{line-height:1.35;margin:12px 0}
+@media(min-width:550px){.highlights{grid-template-columns:1fr 1fr;gap:20px}.fan{max-width:400px}}
+@media(max-width:365px){.fan div{font-size:14px}.highlights div{font-size:13px}.highlights b{font-size:17px}}

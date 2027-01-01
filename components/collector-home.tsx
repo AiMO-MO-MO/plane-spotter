@@ -39,7 +39,7 @@ export default function CollectorHome({onSpot,onCards,onSky,opening,message,onGi
  return <div className="captain-home">
   <header className={'captain-welcome'+(introduction?' with-replay':'')} style={{'--uniform':colors[Number(gift?.pilot[3]??0)]} as React.CSSProperties}>
    {gift?<button className="gift-replay" aria-label="Replay with my pilot" onClick={onGift}><Pilot code={gift.pilot}/></button>:<img fetchPriority="high" className="captain-emblem" src="./captain.webp" alt="" width="1080" height="720"/>}
-   <h1><span>{edition.brand}</span>{edition.title}</h1>
+   <h1>{edition.brand&&<span>{edition.brand}</span>}{edition.title}</h1>
    {introduction&&<button className="flight-again" onClick={onGift}><PlaneTakeoff aria-hidden="true" size={24}/>My first flight</button>}
   </header>
   <nav className="captain-menu" aria-label="Choose an adventure">

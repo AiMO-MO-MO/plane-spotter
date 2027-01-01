@@ -10,7 +10,7 @@ import {publicSettings} from './tools/releases.mjs';
 const edition=publicSettings(JSON.parse(readFileSync(file,'utf8')));
 const {id,brand,title,shortName,starterCards}=edition;
 if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)
- ||![brand,title,shortName].every(s=>typeof s==='string'&&s.trim())
+ ||typeof brand!=='string'||(custom&&!brand.trim())||![title,shortName].every(s=>typeof s==='string'&&s.trim())
  ||(edition.licensedOpenSky!==undefined&&typeof edition.licensedOpenSky!=='boolean')
  ||!Array.isArray(starterCards)||!starterCards.every(s=>typeof s==='string'))
  throw new Error('Check edition ID, names and starter cards.');
@@ -46,7 +46,7 @@ if(custom)for(const asset of ['captain.webp','icon-192.png','icon-512.png']){
 }
 const css=['styles.css','components/boarding.css','components/flight-guide.css','components/learn.css'].map(path=>readFileSync(path,'utf8').replaceAll('\r\n','\n'));
 writeFileSync(out+'/styles.css',css.join('\n'));
-const name=brand+' '+title;
+const name=[brand,title].filter(Boolean).join(' ');
 const manifest=JSON.parse(readFileSync('static/manifest.webmanifest','utf8'));
 writeFileSync(out+'/manifest.webmanifest',JSON.stringify({...manifest,name,short_name:shortName},null,2)+'\n');
 const html=readFileSync('index.html','utf8')

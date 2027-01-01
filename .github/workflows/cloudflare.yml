@@ -1,4 +1,4 @@
-name: Publish Little Pilot
+name: Publish Plane Spotter
 on:
   push:
     branches: [main]

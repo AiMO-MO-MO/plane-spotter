@@ -60,6 +60,6 @@ test('an unsupported share sheet still offers a local download',()=>{
  assert(supportsFileShare(file,{share,canShare:({files})=>files?.[0]===file}));
  for(const mock of [{},{share},{canShare:()=>true},{share,canShare:()=>false},{share,canShare:()=>{throw Error('unavailable')}}])assert(!supportsFileShare(file,mock));
  const html=readFileSync('request/index.html','utf8');
- assert.match(html,/connect-src 'none'/);
+ assert.match(html,/connect-src 'self'/);
  assert.match(html,/form-action 'none'/);
 });

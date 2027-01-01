@@ -25,6 +25,7 @@ for(const name of ['app.js','styles.css','request/form.js','request/form.css']){
 if(existsSync('workshop/check-request.mjs')){
  run(tsc,'-p','workshop');
  run('workshop/check-request.mjs');
+ if(existsSync('workshop/check-mail.mjs'))run('workshop/check-mail.mjs');
  if(existsSync('workshop/check-review.mjs'))run('workshop/check-review.mjs');
  if(existsSync('workshop/check-desk.mjs'))run('workshop/check-desk.mjs');
  if(existsSync('workshop/check-delivery.mjs'))run('workshop/check-delivery.mjs');

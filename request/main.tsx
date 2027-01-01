@@ -1,4 +1,6 @@
-import {useRef,useState} from 'react';
+import {Welcome,Privacy} from './welcome';
+import {sendPacket} from './delivery';
+import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Camera,Check,ChevronDown,Download,LockKeyhole,MapPin,Plane,Plus,ArrowUp,Share,X,Palette,ArrowRight,Paperclip,RotateCcw} from 'lucide-react';
 import {freshId,routeNames,validName,colors,skin,hair,styles} from '../lib/gifts';
@@ -12,12 +14,12 @@ import './form.css';
 const planes=[['N9643C','Devil Dog','b25'],['H47','Chinook','h47'],['A388','Jumbo jet','a388'],['C172','Skyhawk','c172'],['SR71','Blackbird','sr71'],['R44','Helicopter','r44']];
 
 type PhotoChoice='local'|'print'|'ai';
-type Answers={name:string;pilot:string;plane:string;route:number;photo:string;choice:PhotoChoice;places:Place[]};
+type Answers={name:string;reply?:string;pilot:string;plane:string;route:number;photo:string;choice:PhotoChoice;places:Place[]};
 
 // Project only the information that the parent chose to send.
-export function prepareAnswers({name,pilot,plane,route,photo,choice,places}:Answers):RequestData{
+export function prepareAnswers({name,reply,pilot,plane,route,photo,choice,places}:Answers):RequestData{
  const stops=places.filter(p=>p.address.trim()).map(p=>({label:p.label,address:p.address.trim()}));
- return {id:freshId(),key:newRouteKey(),v:1,name:name.trim(),aircraft:plane,pilot,route,places:stops,
+ return {id:freshId(),key:newRouteKey(),v:1,name:name.trim(),...(reply?.trim()?{reply:reply.trim()}:{}),aircraft:plane,pilot,route,places:stops,
   photo:passPhoto(photo,choice==='print'),
   ...(photo&&choice==='ai'?{pilotAI:true as const,pilotPhoto:photo}:{})};
 }
@@ -70,6 +72,16 @@ async function makePortrait(file:File){
  }finally{URL.revokeObjectURL(src);}
 }
 function Form(){
+ const [intro,showIntro]=useState(true),[reply,setReply]=useState('');
+ const [direct,online]=useState(false),[receipt,confirmReceipt]=useState('');
+ const sending=useRef(false);
+ useEffect(()=>{
+  const c=new AbortController();
+  fetch('/api/inbox',{signal:c.signal,credentials:'omit',cache:'no-store',redirect:'error'})
+   .then(r=>r.ok?r.json():null).then(v=>{if(!c.signal.aborted)online(v?.inbox===1);}).catch(()=>{});
+  return ()=>c.abort();
+ },[]);
+ const emailOK=!reply.trim()||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reply.trim());
  const [name,setName]=useState(''),[plane,pick]=useState(planes[0]),[cap,color]=useState(0),[route,choose]=useState(2);
  const [photo,setPhoto]=useState(''),[busy,work]=useState(false),[error,warn]=useState('');
  const [places,setPlaces]=useState<Place[]>([]),[agree,consent]=useState(false);
@@ -92,7 +104,7 @@ function Form(){
  }
 
  const issue=stopIssue(places);
- const valid=validName(name.trim())&&agree&&!busy&&!issue;
+ const valid=emailOK&&validName(name.trim())&&agree&&!busy&&!issue;
  const actual=places.filter(p=>p.address.trim());
  const change=(i:number,p:Partial<Place>)=>setPlaces(places.map((s,j)=>i===j?{...s,...p}:s));
  const ai=!!photo&&choice==='ai',print=!!photo&&choice==='print';
@@ -100,17 +112,23 @@ function Form(){
  const pilotLabel=ai?'AI illustration requested':print?'Photo on printed pass':'Cartoon pilot';
  const canShare=file&&supportsFileShare(file,navigator);
  function resetPhoto(){setPhoto('');setChoice('local');consent(false);suggest(null);photoWarn('');}
+ async function deliver(packet:File){
+  try{confirmReceipt(await sendPacket(packet));}
+  catch{warn('We couldn’t confirm delivery. Retry this same request or send the file privately.');}
+ }
  async function prepare(){
-  if(!valid)return;
+  if(!valid||sending.current)return;
+  sending.current=true;
   work(true);warn('');tell('');
   try{
-   const request=prepareAnswers({name,pilot,plane:plane[0],route,places,photo,choice});
+   const request=prepareAnswers({name,reply,pilot,plane:plane[0],route,places,photo,choice});
    const data=await sealRequest(request);
    const packet=new File([data],'Flight-request-'+request.id.slice(0,6)+'.txt',{type:'text/plain'});
    remember(request.places.length>0&&rememberRouteKey(request.id,request.key));
+   if(direct)await deliver(packet);
    ready(packet);window.scrollTo(0,0);
   }catch{warn('Couldn’t make the file. Try Safari or Chrome, or remove the photo.');}
-  finally{work(false);}
+  finally{work(false);sending.current=false;}
  }
  async function share(){
   if(!file||sharing)return;
@@ -127,19 +145,37 @@ function Form(){
   tell('Attach the saved .txt file in your conversation. Saving alone does not send it.');
  }
 
+ function jump(first:boolean){showIntro(first);window.scrollTo(0,0);}
+ const another=<button className="edit" onClick={()=>window.location.reload()}>Start a new request</button>;
+ const keyHint=actual.length>0&&<p>{cached?'Open your pass in this browser to unlock the flight. Keep this browser’s data until then.':'Ask for the separate flight key when your pass arrives.'}</p>;
  return <main><header><Plane aria-hidden="true"/>Plane Spotter <span>For parents</span></header>
- {file?<section className="complete">
+  {intro?<Welcome begin={()=>jump(false)}/>:receipt?<section className="complete">
+   <Ticket pilot={pilot} name={name.trim()} caption="Request received" aircraft={plane[1]} trip={trip}/>
+   <h1>Request received!</h1>
+   <p>The person who invited you will review the flight and make a boarding pass.</p>
+   <p className="receipt">Your reference <b>{receipt}</b></p>
+   {reply.trim()?<p>Look for your pass at <b>{reply.trim()}</b> after review.</p>:<>
+    <p>Text this reference to the person who invited you so they know where to send your pass.</p>
+    <button className="go" onClick={async()=>{try{await navigator.clipboard.writeText('My Plane Spotter request is '+receipt+'. Please send my pass here.');tell('Copied. Paste it in your private chat.');}catch{tell('Use the reference shown above.');}}}>Copy message</button>
+    {notice&&<p role="status">{notice}</p>}
+   </>}
+   {keyHint}
+   <small>When your pass arrives, tap it to see the first flight card. You can replay it later from Home.</small>
+   {another}
+  </section>:file?<section className="complete">
    <Ticket pilot={pilot} name={name.trim()} caption="Flight request" aircraft={plane[1]} trip={trip}/>
-   <h1>Send your request</h1>
-   <p>Send this file to the person who gave you the link. They’ll make the flight and send back a boarding pass.</p>
+   <h1>{error?'Check delivery':'Send your request'}</h1>
+   {error&&<><p role="alert">{error}</p>
+    <button className="go" disabled={sharing} onClick={async()=>{if(sending.current)return;sending.current=true;waitShare(true);tell('');try{await deliver(file);}finally{sending.current=false;waitShare(false);}}}>{sharing?'Please wait…':'Retry delivery'}</button></>}
+   <p>Send this file privately to the person who gave you the link. They’ll make the flight and send back a boarding pass.</p>
    <div className="packet"><Paperclip/><div><b>{file.name}</b><small>Encrypted · {pilotLabel}</small></div></div>
    {canShare&&<button className="go" disabled={sharing} onClick={share}><Share/>Share request</button>}
    <button className={canShare?'save':'go'} disabled={sharing} onClick={download}><Download/>Save file</button>
    <p role="status">{notice||(canShare?'Choose Messages or Mail, then select the recipient and send.':'Save the file, then attach it in Messages or email.')}</p>
-   {actual.length>0&&<p>{cached?'Open the pass in this browser to unlock the family flight. If you switch browsers, ask the maker for the flight key.':'Ask the maker for the separate flight key when your pass arrives.'}</p>}
-   <button className="edit" disabled={sharing} onClick={()=>{ready(null);consent(false);window.scrollTo(0,0);}}><RotateCcw size={18}/>Edit answers</button>
+   {keyHint}
+   <button className="edit" disabled={sharing} onClick={()=>{ready(null);warn('');consent(false);window.scrollTo(0,0);}}><RotateCcw size={18}/>Edit answers</button>{another}
   </section>:<>
-  <div className="intro"><h1>Plan a first flight</h1><p>Pick a nickname, then send the request file to your gift maker. They’ll send back a boarding pass you can tap.</p></div>
+  <div className="intro"><button className="back" disabled={busy} onClick={()=>jump(true)}>← About the app</button><h1>Plan a first flight</h1></div>
   <fieldset className="fields" disabled={busy} onChange={()=>consent(false)}>
    <section>
    <Ticket pilot={pilot} name={validName(name.trim())?name.trim():''} caption="First flight" aircraft={plane[1]} trip={trip}/>
@@ -147,7 +183,8 @@ function Form(){
    <small id="name-tip">{name&&!validName(name.trim())?'Use letters, spaces, apostrophes or hyphens.':'This appears on the pass and in the app. Skip full names.'}</small>
   </section>
   <section className="choices">
-   <small className="optional-title">Personalize it · Optional</small>
+   <details className="customize"><summary><Palette/>Personalize the gift<ChevronDown/></summary>
+   <small>Optional · Pilot, plane and favorite places</small>
    <details ref={editor}>
     <summary><Palette/><div>Design the pilot<small>{ai||print?pilotLabel:photo?'Photo stays on this device':'Cartoon or optional photo'}</small></div><ChevronDown/></summary>
     <div className="editor">
@@ -210,15 +247,18 @@ function Form(){
     {places.length>0&&<small>Use places you have permission to share. The maker may look up addresses with Photon or a map service. The app loads map imagery along the flight. Your browser can save the flight key.</small>}
     {actual.length>0&&<small>Flight order · {actual.map(p=>p.label).join(' → ')}</small>}
    </details>
+   </details>
   </section>
-
+  <label>Parent email <span className="optional">(optional)</span><input autoComplete="off" type="email" inputMode="email" autoCapitalize="none" value={reply} maxLength={160} onChange={e=>setReply(e.target.value)} placeholder="Where to send the boarding pass"/></label>
+  <small>{!emailOK?'Check the email address or leave it blank.':direct?'Leave blank to text your reference to the person who invited you instead.':'You’ll send a file in your private chat.'}</small>
   </fieldset>
   {issue&&<p role="alert">{issue}</p>}
-  <div className="privacy"><LockKeyhole size={18}/><span>The file includes the nickname and flight choices{ai?', the photo for AI illustration':print?', the photo for the printed pass':''}{actual.length?' and your stops':''}. It’s encrypted for the gift maker.</span></div>
+  <div className="privacy"><LockKeyhole size={18}/><span>Your encrypted request includes the nickname and flight choices{reply.trim()?', your email':''}{ai?', the photo for AI illustration':print?', the photo for the printed pass':''}{actual.length?' and your stops':''}. {direct?'The maker can read it. It expires from the inbox after 14 days.':'Only share it with the maker.'}</span></div>
   <label className="consent"><input type="checkbox" disabled={busy} checked={agree} onChange={e=>consent(e.target.checked)}/>I’m a parent or guardian and agree to share these details with the maker for this gift.</label>
   {error&&<p role="alert">{error}</p>}
-  <button disabled={!valid} className="go" onClick={prepare}>{busy?'Preparing…':'Prepare request'}<ArrowRight/></button>
-  <small className="next">{!validName(name.trim())?'Enter a nickname above to start.':!agree?'Check the parent box to continue.':'Next, choose how to send the file.'}</small>
+  <button disabled={!valid} className="go" onClick={prepare}>{busy?'Please wait…':direct?'Send request':'Prepare request file'}<ArrowRight/></button>
+  <small className="next">{!validName(name.trim())?'Enter a nickname above to start.':!agree?'Check the parent box to continue.':direct?'Your inviter will review it before sending a pass.':'Next, choose how to send the file.'}</small>
+  <Privacy/>
  </>}
  </main>;
 }
